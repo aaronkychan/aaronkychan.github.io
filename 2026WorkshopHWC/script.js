@@ -47,7 +47,7 @@ const speakersTalks = [
         id: "aoki",
         affiliate: "Kobe",
         title: `Reedy and quasi-hereditary structures on endomorphism algebras of interval modules`,
-        abstract: ``,
+        abstract: `Reedy algebras were recently introduced by Dalezios and Šťovíček as linear analogues of Reedy categories. They are quasi-hereditary algebras, with the quasi-hereditary order induced by reversing the Reedy degree. On the other hand, motivated by topological data analysis, there has been growing interest in interval resolutions of representations of finite posets. Via projectivization, these resolutions can be studied as projective resolutions over the endomorphism algebra of the direct sum of all interval representations. In this talk, we first show that this endomorphism algebra admits a natural Reedy structure, whose degree is given by the cardinality of each interval. We then describe the associated standard and costandard modules in terms of the combinatorics of intervals. Using the Reedy structure, we determine the Ext groups between simple modules and obtain a combinatorial formula for the global dimension. As an application, we resolve conjectures on the interval-resolution global dimensions of rectangular grids.`,
         category: "invited",
         timeIndex: 0,
     },

@@ -29,7 +29,9 @@ const speakersTalks = [
         affiliate: "Kavli IPMU Tokyo",
         web: "https://anyanord.ru/",
         title: `Around abelian envelopes of exact categories`,
-        abstract: ``,
+        abstract: `
+I will discuss right/left abelian envelopes of exact categories, introduced by Bodzenta–Bondal (and essentially by Rump around the same time). We will begin with definitions, constructions and general properties. We will then discuss abelian envelopes in the context of highest weight categories, more concretely, we will see that highest weight categories are precisely the abelian envelopes of so-called thin exact categories. Moreover, Ringel duality can be interpreted as a duality between the right and left abelian envelopes of the same exact category. The rest of the course will be devoted to algebro-geometric examples and situations. If time permits, I will also mention some recent work of Bondal on so-called bibrachius categories, which provide another, more symmetric, universal construction of an abelian category associated to an exact one. The exposition will mainly follow the work of Bodzenta–Bondal, Rump, Bondal (and myself). 
+`,
         category: "lecture",
         timeIndex: 0,
     },

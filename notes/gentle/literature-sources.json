@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-07",
+  "defaults": {
+    "firstScrapeYears": 5,
+    "incrementalOverlapDays": 30,
+    "dateField": "published-online",
+    "discovery": ["crossref", "publisher-abstract"]
+  },
+  "arxiv": {
+    "lastSuccessfulScrape": "2026-12-07",
+    "windowStart": "2026-08-30",
+    "windowEnd": "2026-12-07",
+    "discovery": "arXiv API with relevance-term batches and official abstracts"
+  },
+  "journals": [
+    { "key": "journal-of-algebra", "title": "Journal of Algebra", "issn": ["0021-8693"], "publisher": "Elsevier", "publisherSearch": "https://www.sciencedirect.com/journal/journal-of-algebra", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "journal-of-pure-and-applied-algebra", "title": "Journal of Pure and Applied Algebra", "issn": ["0022-4049"], "publisher": "Elsevier", "publisherSearch": "https://www.sciencedirect.com/journal/journal-of-pure-and-applied-algebra", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "mathematische-zeitschrift", "title": "Mathematische Zeitschrift", "issn": ["0025-5874"], "publisher": "Springer", "publisherSearch": "https://link.springer.com/journal/209", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "advances-in-mathematics", "title": "Advances in Mathematics", "issn": ["0001-8708"], "publisher": "Elsevier", "publisherSearch": "https://www.sciencedirect.com/journal/advances-in-mathematics", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "international-mathematics-research-notices", "title": "International Mathematics Research Notices", "issn": ["1073-7928"], "publisher": "Oxford University Press", "publisherSearch": "https://academic.oup.com/imrn", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "algebras-and-representation-theory", "title": "Algebras and Representation Theory", "issn": ["1386-0291"], "publisher": "Springer", "publisherSearch": "https://link.springer.com/journal/10468", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "annals-of-representation-theory", "title": "Annals of Representation Theory", "issn": [], "publisher": "Springer", "publisherSearch": "https://link.springer.com/journal/44229", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "bulletin-of-the-london-mathematical-society", "title": "Bulletin of the London Mathematical Society", "issn": ["0024-6093"], "publisher": "Wiley", "publisherSearch": "https://londmathsoc.onlinelibrary.wiley.com/journal/14692120", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "journal-of-the-london-mathematical-society", "title": "Journal of the London Mathematical Society", "issn": ["0024-6107"], "publisher": "Wiley", "publisherSearch": "https://londmathsoc.onlinelibrary.wiley.com/journal/14697750", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "proceedings-of-the-london-mathematical-society", "title": "Proceedings of the London Mathematical Society", "issn": ["0024-6115"], "publisher": "Wiley", "publisherSearch": "https://londmathsoc.onlinelibrary.wiley.com/journal/1460244X", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "transactions-of-the-american-mathematical-society", "title": "Transactions of the American Mathematical Society", "issn": ["0002-9947"], "publisher": "American Mathematical Society", "publisherSearch": "https://www.ams.org/journals/tran/", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "journal-of-the-american-mathematical-society", "title": "Journal of the American Mathematical Society", "issn": ["0894-0347"], "publisher": "American Mathematical Society", "publisherSearch": "https://www.ams.org/jams/", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "representation-theory", "title": "Representation Theory", "issn": ["1088-4165"], "publisher": "American Mathematical Society", "publisherSearch": "https://www.ams.org/journals/ert/", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "communications-in-algebra", "title": "Communications in Algebra", "issn": ["0092-7872"], "publisher": "Taylor & Francis", "publisherSearch": "https://www.tandfonline.com/journals/lcar20", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "nagoya-mathematical-journal", "title": "Nagoya Mathematical Journal", "issn": ["0027-7630"], "publisher": "Cambridge University Press", "publisherSearch": "https://www.cambridge.org/core/journals/nagoya-mathematical-journal", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "algebra-and-number-theory", "title": "Algebra & Number Theory", "issn": ["1937-0652"], "publisher": "Mathematical Sciences Publishers", "publisherSearch": "https://msp.org/ant/", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "journal-of-algebraic-combinatorics", "title": "Journal of Algebraic Combinatorics", "issn": ["0925-9899"], "publisher": "Springer", "publisherSearch": "https://link.springer.com/journal/10801", "lastSuccessfulScrape": "2026-12-07" },
+    { "key": "applied-categorical-structures", "title": "Applied Categorical Structures", "issn": ["0927-2852"], "publisher": "Springer", "publisherSearch": "https://link.springer.com/journal/10485", "lastSuccessfulScrape": "2026-12-07" }
+  ]
+}

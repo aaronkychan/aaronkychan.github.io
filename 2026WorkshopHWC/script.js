@@ -35,15 +35,6 @@ I will discuss right/left abelian envelopes of exact categories, introduced by B
         category: "lecture",
         timeIndex: 0,
     },
-    // {
-    //     author: "Samuel Odeberg Hollifeldt",
-    //     id: "odeho",
-    //     affiliate: "Uppsala",
-    //     title: ``,
-    //     abstract: ``,
-    //     category: "invited",
-    //     timeIndex: 3,
-    // },
     {
         author: "Toshitaka Aoki",
         id: "aoki",

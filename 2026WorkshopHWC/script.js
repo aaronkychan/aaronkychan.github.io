@@ -112,7 +112,18 @@ still open.`,
         id: "tomonaga",
         affiliate: "Tokyo",
         title: `Derived Auslander-Iyama correspondence from a global dimension perspective`,
-        abstract: ``,
+        abstract: `This is joint work in progress with Gustavo Jasso. Over a perfect field
+$k$, the derived Auslander–Iyama correspondence of Jasso and Muro (and
+Muro in the case $d = 1$) classifies algebraic triangulated categories
+admitting a $d\\mathbb{Z}$-cluster tilting object in terms of twisted
+$(d+2)$-periodic Frobenius algebras, and establishes the uniqueness of
+their dg enhancements. In this talk, we present a simplified proof that
+avoids obstruction theory via the Auslander correspondence for
+$d$-stable dg algebras, highlighting the role of the global dimension of
+locally finite connective dg algebras. Focusing primarily on the case $d
+= 1$ (where the $d\\mathbb{Z}$-cluster tilting condition reduces to
+having an additive generator), we explain the main ideas and their
+parallel with the classical Auslander correspondence.`,
         category: "invited",
         timeIndex: 0,
     },

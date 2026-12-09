@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-Auslander Bocs Explorer</title>
+<meta name="claude:search" content="An interactive tool for the 2-Auslander algebra of the Auslander algebra of type A: pick n and it draws the 2-Auslander–Reiten quiver of the 2-cluster-tilting interval modules M(λ) on a triangular lattice, shows each module's support in the quiver of N, computes standard modules over the 2-Auslander algebra for a Loewy-length order or the path order, highlights their supports, and draws the differential biquiver of the Ext-algebra with clickable arrows showing each differential. Dark plum lattice plates with rose highlights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work tool for a representation theorist: dense, exact, calm
+   IDEA   a plate from a higher Auslander–Reiten paper: the 2-AR quiver of M(λ), λ₁ ≤ λ₂ ≤ λ₃, on a triangular lattice
+   PICTURE the 2-AR quiver itself, large, with the support of Δ_λ glowing; the biquiver below; N's triangle as a key
+   COLOUR plum-black ground, white ink, rose for selection / support / differential, dusk for structure
+   TYPE   Inter Tight 300 display + Inter text + JetBrains Mono for labels
+   LAYOUT controls left, two plates centre, inspector right; inspector drops below at 1180px, all stacks at 760px */
+:root{color-scheme:dark;--bg:#1a0f1f;--p1:#22152a;--p2:#2b1c34;--line:#3d2b47;--ink:#f8f1f9;--mute:#c3b1cc;--dusk:#8f7aa8;--rose:#ff8fa3;--roseD:#ff8fa338;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding:20px max(16px,2vw) 14px}
+.top h1{font:300 clamp(30px,3.4vw,44px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+.stat{color:var(--mute);font-size:14px;text-align:right}
+.stat b{color:var(--ink);font-weight:500}
+</style>
+<header class="top">
+  <div>
+    <h1>2-Auslander bocs explorer</h1>
+    <p>B = 2Aus(N) for N = Aus(kAₙ): the 2-AR quiver of the 2-cluster-tilting modules M(λ), the standard modules over B, and the differential biquiver of their Ext-algebra.</p>
+  </div>
+  <div class="stat" id="stat">Computing…</div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:280px minmax(0,1fr) 370px;gap:14px;padding:0 max(16px,2vw) 28px;align-items:start}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card+.card{margin-top:12px}
+.card h2{font:500 15px/1.3 Inter,sans-serif;margin:0 0 10px}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:6px;padding:8px 6px;min-height:38px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--p2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--dusk)}
+.seg button:focus-visible,.btn:focus-visible,.chk input:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--p2);border-radius:8px;padding:7px 11px;min-height:38px;cursor:pointer}
+.btn:hover{border-color:var(--dusk)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;font-size:16px}
+.chk{display:flex;gap:9px;align-items:center;min-height:34px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--rose)}
+#dyn{display:block;margin:6px auto 0;max-width:100%;cursor:pointer}
+#dyn .hitE{stroke:transparent;stroke-width:24}
+#dyn .eg:hover line.vis{stroke:var(--rose)}
+#dyn .eg:hover polygon{fill:var(--rose)}
+.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:12px;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--rose);height:32px}
+.rng output{color:var(--mute);font-variant-numeric:tabular-nums}
+.checks{list-style:none;margin:0;padding:0;font-size:13px;color:var(--mute)}
+.checks li{display:flex;gap:7px;padding:3px 0}
+.checks li::before{content:"✓";color:var(--dusk);flex:none}
+.checks li.bad{color:var(--rose)}
+.checks li.bad::before{content:"!";color:var(--rose);font-weight:600}
+@media(max-width:1180px){.app{grid-template-columns:270px minmax(0,1fr)}.info{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.info .card+.card{margin-top:0}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.info{grid-template-columns:minmax(0,1fr)}.views{order:-1}}
+</style>
+<style>
+.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:12px;align-items:center}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--rose);height:32px}
+.rng output{color:var(--mute);font-variant-numeric:tabular-nums}
+#ntri{display:block;margin:8px auto 0;max-width:100%}
+.ntv{fill:var(--p2);stroke:var(--dusk);stroke-width:1.2}
+.ntv.on{fill:var(--rose);stroke:var(--rose)}
+.nte{stroke:var(--line);stroke-width:1.2}
+.ntl{fill:var(--mute);font-size:11px;font-family:var(--mono)}
+.sub{font-size:13px;color:var(--mute);margin:10px 0 4px}
+@media(max-width:760px){.views{order:-1}}
+</style>
+<main class="app">
+<aside class="ctl">
+  <section class="card">
+    <h2>Algebra</h2>
+    <div class="row" style="margin-top:0"><label for="nsel">n</label><select id="nsel"></select><span class="hint" style="margin:0" id="nobj"></span></div>
+    <svg id="ntri" aria-label="Quiver of N; the support of the module under the cursor is highlighted"></svg>
+    <p class="hint" id="ntriNote">Quiver of N = Aus(kAₙ), vertices (μ₁, μ₂). Rose marks the support of M(λ) under the cursor or selection: (λ₁, λ₂) ≤ μ ≤ (λ₂, λ₃).</p>
+  </section>
+  <section class="card">
+    <h2>Order on the objects M(λ)</h2>
+    <div class="seg" id="ordSeg" role="group" aria-label="Partial order"><button data-o="loewy">Loewy length</button><button data-o="path">Path order</button></div>
+    <div id="llOpts">
+      <p class="sub">Direction</p>
+      <div class="seg" id="dirSeg" role="group" aria-label="Loewy direction"><button data-d="desc">Longer is smaller</button><button data-d="asc">Shorter is smaller</button></div>
+      <p class="sub">Break ties of equal Loewy length by λ₂ (↑: larger λ₂ is larger), or not at all</p>
+      <div class="seg" id="tieSeg" role="group" aria-label="Tie rule"><button data-t="l2up">λ₂ ↑</button><button data-t="l2down">λ₂ ↓</button><button data-t="none">none</button></div>
+    </div>
+    <p class="hint" id="ordNote"></p>
+  </section>
+  <section class="card">
+    <h2>Display</h2>
+    <label class="chk"><input type="checkbox" id="cRoots"> Show all labels λ</label>
+    <label class="chk"><input type="checkbox" id="cLL"> Loewy length inside each vertex</label>
+    <label class="chk"><input type="checkbox" id="cSolid"> Solid arrows (Ext¹)</label>
+    <label class="chk"><input type="checkbox" id="cDashed"> Dashed arrows (Hom)</label>
+    <div class="seg" id="modeSeg" role="group" aria-label="Which biquiver arrows to draw" style="margin-top:8px"><button data-m="auto">Auto</button><button data-m="all">All</button><button data-m="vertex">Selection</button></div>
+    <p class="hint" id="modeNote"></p>
+    <div class="rng"><label for="hx">Horizontal stretch</label><output id="hxv" for="hx">×1.00</output><input type="range" id="hx" min="0.4" max="3" step="0.05" value="1"></div>
+  </section>
+  <section class="card"><h2>Checks</h2><ul class="checks" id="checks"></ul></section>
+</aside>
+
+<style>
+.views{position:relative}
+.plate{background:var(--p1);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.plate+.plate{margin-top:14px}
+.ph{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between;padding:12px 14px 4px}
+.ph h2{font:500 17px/1.3 Inter,sans-serif;margin:0}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:13px;align-items:center}
+.lg i{display:inline-block;width:22px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.lg i.d{border-top:2px dashed var(--dusk)}
+.lg i.h{border:0;width:12px;height:12px;border-radius:50%;background:var(--rose)}
+.sc{overflow:auto;max-height:76vh;padding:0 4px 6px}
+.sc svg{display:block;margin:0 auto}
+svg text{font-family:Inter,sans-serif}
+.vx circle{fill:var(--p2);stroke:var(--dusk);stroke-width:1.3;cursor:pointer}
+.vx text{fill:var(--mute);font-size:12.5px;font-weight:500;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.vx.sup circle{fill:var(--rose);stroke:var(--rose)}
+.vx.sup text{fill:#2a0f18;font-weight:600}
+.vx.sel circle{stroke:#fff;stroke-width:3}
+.vx:hover circle{stroke:#fff}
+.vx.fade circle{opacity:.45}
+.halo circle{fill:var(--roseD)}
+.gA{stroke:var(--dusk);stroke-width:1.3;fill:none}
+.tau{stroke:var(--line);stroke-width:1.2;stroke-dasharray:2 4}
+.rl{font-family:var(--mono)!important;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--p1);stroke-width:4px;pointer-events:none}
+.ar path{fill:none}
+.ar .hit{stroke:transparent;stroke-width:11;cursor:pointer}
+.ar .vs{stroke-width:1.4;pointer-events:none}
+.ar.so .vs{stroke:var(--ink);stroke-opacity:.8}
+.ar.da .vs{stroke:var(--dusk);stroke-dasharray:5 4}
+.ar.fade .vs{stroke-opacity:.22}
+.ar.inc .vs{stroke-opacity:1;stroke-width:1.8}
+.ar.term .vs{stroke:var(--rose);stroke-opacity:1;stroke-width:2.2}
+.ar.self .vs{stroke:#fff;stroke-opacity:1;stroke-width:3}
+.ar:hover .vs{stroke:var(--rose);stroke-opacity:1}
+svg.hv .ar .vs{stroke-opacity:.12}
+svg.hv .ar.self .vs{stroke-opacity:1}
+.hovp{fill:none;stroke:var(--rose);stroke-width:3.4}
+.hovp.d{stroke-dasharray:7 4}
+.an{font-size:13px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--p1);stroke-width:4px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.an.st{fill:var(--rose)}
+.busy{position:absolute;inset:0;display:none;align-items:flex-start;justify-content:center;padding-top:120px;background:#1a0f1fb3;border-radius:10px;z-index:3}
+.busy.on{display:flex}
+.busy div{background:var(--p2);border:1px solid var(--dusk);border-radius:10px;padding:14px 18px;min-width:260px}
+.busy b{display:block;font-weight:500}
+.busy span{color:var(--mute);font-size:13px}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:40%;background:var(--rose);animation:sl 1.1s ease-in-out infinite alternate}
+@keyframes sl{from{transform:translateX(-20%)}to{transform:translateX(170%)}}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--p2);border:1px solid var(--dusk);border-radius:8px;padding:8px 10px;font-size:13px;max-width:320px;display:none;box-shadow:0 6px 18px #0008}
+</style>
+<style>
+.gA.t0{stroke:#7cc4d8}.gA.t1{stroke:#ece4f1}.gA.t2{stroke:#e7b867}
+.ph3{align-items:flex-start}
+.gz{display:flex;flex-direction:column;align-items:center;gap:4px}
+.gzb{display:flex;gap:4px;align-items:center}.gzb .clr{margin:0}
+.gzb select{min-height:32px;padding:3px 6px;font-size:14px}
+.gzh{font-size:12.5px;color:var(--mute);max-width:200px;text-align:center;line-height:1.3}
+#giz{cursor:grab;touch-action:none;background:var(--bg);border:1px solid var(--line);border-radius:50%}
+#giz.on{cursor:grabbing;border-color:var(--dusk)}
+#giz:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.lg i.sw{display:inline-block;width:18px;height:4px;border:0;border-radius:2px;margin-right:6px;vertical-align:middle}
+.ph3>div:first-child{flex:1 1 300px}
+.gz{flex:none}
+#bq .vx circle{cursor:grab;touch-action:none}
+#bq.dragging,#bq.dragging .vx circle{cursor:grabbing}
+.clr{margin-left:10px;min-height:32px;padding:4px 10px;font-size:13px;vertical-align:middle}
+.lg b{font-weight:500;color:var(--ink)}
+</style>
+<section class="views">
+  <div class="busy" id="busy"><div><b>Computing</b><span id="busyMsg">…</span><div class="bar"><i></i></div></div></div>
+  <article class="plate">
+    <div class="ph ph3"><div><h2>2-AR quiver of the 2-cluster-tilting subcategory</h2>
+      <div class="lg" id="arLegend" style="margin-top:6px"></div></div>
+      <div class="gz"><svg id="giz" width="136" height="136" viewBox="0 0 136 136" role="slider" aria-label="3D view: drag an axis ball to spin about that axis, the ring to roll, inside to tumble; arrow keys tumble" tabindex="0"></svg>
+        <div class="gzh">ball: spin about λᵢ · ring: roll · inside: tumble</div>
+        <div class="gzb"><select id="spAx" aria-label="Axis for step rotation"><option value="0">λ₁</option><option value="1">λ₂</option><option value="2">λ₃</option><option value="v">view</option></select><button class="btn clr" id="spL" title="Rotate −15°" aria-label="Rotate −15 degrees">⟲ 15°</button><button class="btn clr" id="spR" title="Rotate +15°" aria-label="Rotate +15 degrees">⟳ 15°</button></div>
+        <div class="gzb"><button class="btn clr" id="vReset">Reset view</button><button class="btn clr" id="vFlat" title="Exact 60°, 0°, −60°: some vertices coincide">Exact angles</button></div></div></div>
+    <div class="sc" id="scAR"><svg id="ar" role="img" aria-label="2-Auslander–Reiten quiver"></svg></div>
+  </article>
+  <article class="plate">
+    <div class="ph"><h2>Differential biquiver of Ext*(Δ, Δ) <button class="btn clr" id="clr" hidden>Clear selection</button><button class="btn clr" id="rlay" hidden>Reset layout</button></h2>
+      <div class="lg"><span><i></i>solid: Ext¹(Δ<sub>x</sub>, Δ<sub>y</sub>), degree 0</span><span><i class="d"></i>dashed: Hom(Δ<sub>x</sub>, Δ<sub>y</sub>), degree 1</span><span>follows the 3D view above; drag vertices to rearrange</span></div></div>
+    <div class="sc" id="scBQ"><svg id="bq" role="img" aria-label="Differential biquiver"></svg></div>
+  </article>
+</section>
+
+<style>
+.vh{display:flex;gap:14px;align-items:flex-start}
+.rt{font-family:var(--mono);white-space:pre;display:inline-block;line-height:1.15;vertical-align:middle}
+.rt.two>span{display:block}
+.big .rt{font-size:22px}
+.nm{color:var(--mute)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:12px 0 0;font-size:14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip b{color:var(--rose);font-weight:600}
+.formula{font-size:17px;line-height:1.6;margin:8px 0;overflow-wrap:anywhere}
+.formula .g{cursor:pointer;border-bottom:1px dotted var(--dusk)}
+.formula .g:hover{color:var(--rose)}
+.tw{overflow-x:auto;max-height:340px;overflow-y:auto;margin-top:6px}
+.formula{max-height:260px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;color:var(--mute);font-weight:500;padding:4px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--p1)}
+td{padding:5px 6px;border-bottom:1px solid #2f2138;vertical-align:middle}
+td.c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;color:var(--rose)}
+tbody tr:hover{background:var(--p2);cursor:default}
+.pth{display:flex;flex-wrap:wrap;gap:2px 5px;align-items:center}
+.pth .ax{color:var(--mute);white-space:nowrap}
+.list{max-height:360px;overflow:auto;margin-top:8px}
+.li{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 6px;border-bottom:1px solid #2f2138;cursor:pointer;font-size:13.5px}
+.li:hover,.li.on{background:var(--p2)}
+.li .n{font-weight:600}
+.li .t{color:var(--mute);white-space:nowrap}
+.flt{width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
+details{margin-top:10px;font-size:13.5px;color:var(--mute)}
+summary{cursor:pointer;color:var(--ink)}
+.copy{float:right}
+#bq .vx circle{cursor:grab;touch-action:none}
+#bq.dragging,#bq.dragging .vx circle{cursor:grabbing}
+.clr{margin-left:10px;min-height:32px;padding:4px 10px;font-size:13px;vertical-align:middle}
+</style>
+<style>
+.copy{float:right}
+.tri{font-family:var(--mono)}
+.big .tri{font-size:22px}
+.mini{display:block;margin-top:6px}
+</style>
+<aside class="info">
+  <section class="card" id="vcard"></section>
+  <section class="card" id="dcard"></section>
+  <section class="card" id="lcard">
+    <h2>Arrows and relations</h2>
+    <div class="seg" id="lSeg" role="group" aria-label="Arrow list scope"><button data-l="v">At selected vertex</button><button data-l="all">All</button></div>
+    <input class="flt" id="flt" placeholder="Filter by name, e.g. ε3, φ or ρ" aria-label="Filter arrows">
+    <div class="list" id="alist"></div>
+    <details><summary>Conventions</summary>
+      <p>N = Aus(kAₙ) is the bound quiver on (μ₁, μ₂), 1 ≤ μ₁ ≤ μ₂ ≤ n, with arrows μ → μ − eᵢ and mesh relations. The 2-cluster-tilting module is M = ⊕ M(λ) over λ₁ ≤ λ₂ ≤ λ₃, where M(λ) is the interval module on (λ₁, λ₂) ≤ μ ≤ (λ₂, λ₃). M(λ) is projective iff λ₁ = 1 and injective iff λ₃ = n, and its Loewy length is λ₃ − λ₁ + 1. B = End_N(M). The page computes the irreducible maps; they are exactly M(λ) → M(λ + eᵢ).</p>
+      <p>B-modules are contravariant functors on add M, so P<sub>λ</sub> = Hom<sub>N</sub>(−, M(λ)) and Δ<sub>λ</sub> is the largest quotient of P<sub>λ</sub> whose composition factors S<sub>μ</sub> have μ ≤ λ. Hom, Ext and the A∞-structure are computed over B exactly as in the Dynkin explorer. Differentials are in composition order (φ₁ε₂ means ε₂ first) and extend by d(uv) = d(u)v + (−1)<sup>|u|</sup>u d(v). Relations ρ come from Ext² and are d(ρ*).</p>
+      <p>Layout: the lattice of triples λ sits in 3D on orthogonal λ₁, λ₂, λ₃ axes and is drawn by orthographic projection. Drag the axis gizmo to rotate it; both plates follow. The default view looks along (1, −1, 1), so an arrow raising λ₃ points at 60°, one raising λ₂ is horizontal and one raising λ₁ points at −60°. It is then turned slightly about the vertical axis, because the exact view puts M(λ + e₁ + e₃) on top of M(λ + e₂). Nearer vertices are drawn larger and brighter. Arithmetic is exact over 𝔽<sub>p</sub>, p = 67108859.</p>
+    </details>
+  </section>
+</aside>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script type="text/plain" id="engine-src">
+/* Engine for B = 2Aus(N), N = Aus(kA_n) (linear A_n): the 2-cluster-tilting subcategory of mod N
+   (interval modules M(λ), λ1 ≤ λ2 ≤ λ3), its 2-AR quiver, standard modules over B (contravariant
+   functors on add M), the Ext-algebra with its A∞-structure, and the differential biquiver.
+   Arithmetic: exact over F_p, p = 67108859; displayed coefficients via rational reconstruction. */
+var Aus2Engine = (function () {
+  'use strict';
+  const P = 67108859;
+  const md = a => { a %= P; return a < 0 ? a + P : a; };
+  const mul = (a, b) => (a * b) % P;
+  function inv(a) {
+    a = md(a); if (!a) throw new Error('division by zero');
+    let t = 0, nt = 1, r = P, nr = a;
+    while (nr) { const q = Math.floor(r / nr); let tmp = t - q * nt; t = nt; nt = tmp; tmp = r - q * nr; r = nr; nr = tmp; }
+    return t < 0 ? t + P : t;
+  }
+  function ratrec(a) {
+    a = md(a); if (a === 0) return [0, 1];
+    const B = Math.floor(Math.sqrt(P / 2));
+    let r0 = P, r1 = a, s0 = 0, s1 = 1;
+    while (r1 > B) { const q = Math.floor(r0 / r1); let t = r0 - q * r1; r0 = r1; r1 = t; t = s0 - q * s1; s0 = s1; s1 = t; }
+    if (Math.abs(s1) > B) return [a, 0];
+    return s1 < 0 ? [-r1, -s1] : [r1, s1];
+  }
+  const zeros = n => new Array(n).fill(0);
+  const isZero = v => { for (let i = 0; i < v.length; i++) if (v[i]) return false; return true; };
+
+  // ---------- linear algebra ----------
+  class Span { // reduced row echelon basis of a subspace of k^n
+    constructor(n) { this.n = n; this.rows = []; this.piv = []; }
+    get dim() { return this.rows.length; }
+    reduce(v) {
+      v = v.slice();
+      for (let i = 0; i < this.rows.length; i++) {
+        const c = v[this.piv[i]]; if (!c) continue;
+        const r = this.rows[i];
+        for (let j = 0; j < this.n; j++) if (r[j]) v[j] = md(v[j] - c * r[j]);
+      }
+      return v;
+    }
+    add(v) {
+      v = this.reduce(v);
+      let p = -1; for (let j = 0; j < this.n; j++) if (v[j]) { p = j; break; }
+      if (p < 0) return false;
+      const ic = inv(v[p]);
+      for (let j = 0; j < this.n; j++) if (v[j]) v[j] = mul(v[j], ic);
+      for (const r of this.rows) { const c = r[p]; if (c) for (let j = 0; j < this.n; j++) if (v[j]) r[j] = md(r[j] - c * v[j]); }
+      this.rows.push(v); this.piv.push(p); return true;
+    }
+    nonPivots() { const s = new Set(this.piv); const out = []; for (let j = 0; j < this.n; j++) if (!s.has(j)) out.push(j); return out; }
+  }
+  function rref(A, n) {
+    const R = A.map(r => r.slice()); const piv = []; let row = 0;
+    for (let c = 0; c < n && row < R.length; c++) {
+      let s = -1; for (let i = row; i < R.length; i++) if (R[i][c]) { s = i; break; }
+      if (s < 0) continue;
+      const tmp = R[row]; R[row] = R[s]; R[s] = tmp;
+      const r = R[row]; const ic = inv(r[c]);
+      for (let j = c; j < n; j++) if (r[j]) r[j] = mul(r[j], ic);
+      for (let i = 0; i < R.length; i++) if (i !== row) {
+        const f = R[i][c]; if (!f) continue; const ri = R[i];
+        for (let j = c; j < n; j++) if (r[j]) ri[j] = md(ri[j] - f * r[j]);
+      }
+      piv.push(c); row++;
+    }
+    return { R: R.slice(0, row), piv };
+  }
+  function nullspace(A, n) { // returns {basis, piv(free-anchored structure), pivCols}
+    const { R, piv } = rref(A, n);
+    const isP = new Array(n).fill(-1); piv.forEach((c, i) => isP[c] = i);
+    const basis = [], free = [];
+    for (let f = 0; f < n; f++) if (isP[f] < 0) {
+      const v = zeros(n); v[f] = 1;
+      for (let i = 0; i < piv.length; i++) { const x = R[i][f]; if (x) v[piv[i]] = md(-x); }
+      basis.push(v); free.push(f);
+    }
+    return { basis, free, pivCols: piv };
+  }
+  function invertMatrix(M) { // square, rows
+    const n = M.length; const A = M.map((r, i) => { const x = r.slice(); for (let j = 0; j < n; j++) x.push(i === j ? 1 : 0); return x; });
+    for (let c = 0; c < n; c++) {
+      let s = -1; for (let i = c; i < n; i++) if (A[i][c]) { s = i; break; }
+      if (s < 0) throw new Error('singular');
+      const t = A[c]; A[c] = A[s]; A[s] = t;
+      const r = A[c]; const ic = inv(r[c]);
+      for (let j = 0; j < 2 * n; j++) if (r[j]) r[j] = mul(r[j], ic);
+      for (let i = 0; i < n; i++) if (i !== c) { const f = A[i][c]; if (!f) continue; const ri = A[i]; for (let j = 0; j < 2 * n; j++) if (r[j]) ri[j] = md(ri[j] - f * r[j]); }
+    }
+    return A.map(r => r.slice(n));
+  }
+
+
+  const binom3 = n => n * (n + 1) * (n + 2) / 6;
+
+  function compute(opts, progress) {
+    const T0 = Date.now(); const checks = []; const warn = m => checks.push({ ok: false, msg: m }); const ok = m => checks.push({ ok: true, msg: m });
+    const prog = progress || (() => {});
+    const n = opts.n;
+
+    // ---- N = Aus(kA_n): vertices (a,b), 1<=a<=b<=n; arrows mu -> mu - e_i; mesh relations ----
+    prog('Auslander algebra N');
+    const NV = [], nid = new Map();
+    for (let a = 1; a <= n; a++) for (let b = a; b <= n; b++) { nid.set(a * 64 + b, NV.length); NV.push([a, b]); }
+    const NM = NV.length;
+    const NA = []; NV.forEach(([a, b], i) => { if (a > 1) NA.push([i, nid.get((a - 1) * 64 + b)]); if (b > a) NA.push([i, nid.get(a * 64 + b - 1)]); });
+
+    // ---- objects of the 2-cluster-tilting subcategory: M(λ) with support (λ1,λ2) <= μ <= (λ2,λ3) ----
+    prog('2-cluster-tilting objects');
+    const lams = []; for (let a = 1; a <= n; a++) for (let b = a; b <= n; b++) for (let c = b; c <= n; c++) lams.push([a, b, c]);
+    lams.sort((p, q) => (p[0] + p[1] + p[2]) - (q[0] + q[1] + q[2]) || p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
+    const N = lams.length;
+    const supp = lams.map(([l1, l2, l3]) => { const m = new Uint8Array(NM); NV.forEach(([a, b], i) => { if (l1 <= a && a <= l2 && l2 <= b && b <= l3) m[i] = 1; }); return m; });
+    // representation check: box modules satisfy the commutativity and zero relations of N
+    let relBad = 0;
+    for (const S of supp) for (let i = 0; i < NM; i++) { if (!S[i]) continue; const [a, b] = NV[i];
+      const d2 = nid.get((a - 1) * 64 + b - 1); if (d2 !== undefined && S[d2]) { const p1 = nid.get((a - 1) * 64 + b), p2 = nid.get(a * 64 + b - 1); if (!(p1 !== undefined && S[p1]) || !(p2 !== undefined && S[p2])) relBad++; }
+      if (a === b) { const p1 = nid.get((a - 1) * 64 + b), z = nid.get((a - 1) * 64 + b - 1); if (p1 !== undefined && z !== undefined && S[p1] && S[z]) relBad++; } }
+    if (relBad) warn(`${relBad} box modules violate the relations of N`);
+    // Loewy length via radical layers
+    const LL = supp.map(S => { let cur = Uint8Array.from(S), k = 0; while (cur.some(x => x)) { k++; const nx = new Uint8Array(NM); for (const [u, w] of NA) if (cur[u] && S[w]) nx[w] = 1; cur = nx; } return k; });
+    let llOk = true; lams.forEach((l, i) => { if (LL[i] !== l[2] - l[0] + 1) llOk = false; });
+    if (N !== binom3(n)) warn('object count mismatch'); else ok(`2-cluster-tilting subcategory of mod N: ${N} indecomposables M(λ), λ₁ ≤ λ₂ ≤ λ₃`);
+    if (llOk) ok('Loewy length of M(λ) over N is λ₃ − λ₁ + 1'); else warn('Loewy lengths differ from λ₃ − λ₁ + 1');
+
+    // ---- Hom_N between thin interval modules ----
+    prog('Hom spaces');
+    const homs = new Map(); const H = (a, b) => homs.get(a * N + b);
+    const hdim = (a, b) => { const h = homs.get(a * N + b); return h ? h.dim : 0; };
+    const homFrom = Array.from({ length: N }, () => []), homTo = Array.from({ length: N }, () => []);
+    let back = 0;
+    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
+      const Sa = supp[a], Sb = supp[b]; const I = []; for (let v = 0; v < NM; v++) if (Sa[v] && Sb[v]) I.push(v); if (!I.length) continue;
+      const pos = new Int32Array(NM).fill(-1); I.forEach((v, k) => pos[v] = k);
+      const rows = [];
+      for (const [u, w] of NA) { const Ma = Sa[u] && Sa[w], Mb = Sb[u] && Sb[w]; const row = zeros(I.length);
+        if (Ma && pos[w] >= 0) row[pos[w]] = 1; if (Mb && pos[u] >= 0) row[pos[u]] = md(row[pos[u]] - 1); if (!isZero(row)) rows.push(row); }
+      const ns = rows.length ? nullspace(rows, I.length).basis : I.map((_, k) => { const v = zeros(I.length); v[k] = 1; return v; });
+      if (!ns.length) continue;
+      const sp = new Span(NM); ns.forEach(v => { const f = zeros(NM); I.forEach((vv, k) => f[vv] = v[k]); sp.add(f); });
+      homs.set(a * N + b, { B: sp.rows, piv: sp.piv, dim: sp.dim }); homFrom[a].push(b); homTo[b].push(a);
+      if (b < a) back++;
+    }
+    let dimB = 0; for (const h of homs.values()) dimB += h.dim;
+    let endOk = true; for (let a = 0; a < N; a++) if (hdim(a, a) !== 1) endOk = false;
+    if (back) warn(`${back} nonzero Hom spaces go against the grading`);
+    ok(`B = End_N(M) has dimension ${dimB}${endOk ? '; End(M(λ)) = k for all λ' : ''}`);
+    const tens = new Map();
+    function tensor(z, y, x) {
+      const kk = (z * N + y) * N + x; let T = tens.get(kk); if (T !== undefined) return T;
+      const hzx = H(z, x), hyx = H(y, x), hzy = H(z, y);
+      if (!hzx || !hyx || !hzy) { tens.set(kk, null); return null; }
+      const di = hyx.dim, dj = hzy.dim, dk = hzx.dim; T = { di, dj, dk, a: new Int32Array(di * dj * dk) };
+      for (let i = 0; i < di; i++) for (let j = 0; j < dj; j++) { const base = (i * dj + j) * dk; hzx.piv.forEach((p, q) => { T.a[base + q] = hyx.B[i][p] * hzy.B[j][p] % P; }); }
+      tens.set(kk, T); return T;
+    }
+    function comp(z, y, x, a, b) { // a in H(y,x), b in H(z,y) -> a o b in H(z,x)
+      const T = tensor(z, y, x); const d = hdim(z, x); const out = zeros(d); if (!T) return out;
+      const { dj, dk } = T, A = T.a;
+      for (let i = 0; i < a.length; i++) { const ai = a[i]; if (!ai) continue;
+        for (let j = 0; j < b.length; j++) { const bj = b[j]; if (!bj) continue; const c = ai * bj % P; const base = (i * dj + j) * dk; for (let q = 0; q < d; q++) { const t = A[base + q]; if (t) out[q] = (out[q] + c * t) % P; } } }
+      return out;
+    }
+
+    // ---- irreducible maps = quiver of B (the 2-AR quiver) ----
+    prog('irreducible maps');
+    const E = []; const outA = Array.from({ length: N }, () => []), inA = Array.from({ length: N }, () => []);
+    for (let z = 0; z < N; z++) for (const x of homFrom[z]) { if (x === z) continue; const d = hdim(z, x); const rad2 = new Span(d);
+      for (const w of homFrom[z]) { if (w === z || w === x || !hdim(w, x)) continue; const T = tensor(z, w, x); if (!T) continue;
+        for (let i = 0; i < T.di && rad2.dim < d; i++) for (let j = 0; j < T.dj && rad2.dim < d; j++) { const v = Array.from(T.a.subarray((i * T.dj + j) * T.dk, (i * T.dj + j + 1) * T.dk)); if (!isZero(v)) rad2.add(v); }
+        if (rad2.dim === d) break; }
+      for (let q = 0; q < d; q++) { const e = zeros(d); e[q] = 1; if (rad2.add(e)) { const id = E.length; E.push({ id, from: z, to: x, vec: e }); outA[z].push(id); inA[x].push(id); } } }
+    let arrOk = true; const arrType = E.map(e => { const a = lams[e.from], b = lams[e.to]; const df = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const t = df.findIndex(v => v === 1); if (t < 0 || df.reduce((s, v) => s + Math.abs(v), 0) !== 1) { arrOk = false; return -1; } return t; });
+    if (arrOk) ok(`2-AR quiver: ${E.length} irreducible maps, each M(λ) → M(λ + eᵢ)`); else warn('some irreducible maps are not of the form λ → λ + eᵢ');
+    const pull = (e, t, v) => { const z = E[e].from, zp = E[e].to; return comp(z, zp, t, v, E[e].vec); };
+
+    // ---- orders ----
+    const below = Array.from({ length: N }, () => new Uint8Array(N));
+    for (let x = 0; x < N; x++) { below[x][x] = 1; for (const e of inA[x]) { const y = E[e].from; const b = below[y]; for (let i = 0; i < N; i++) if (b[i]) below[x][i] = 1; } }
+    const ord = opts.order || 'loewy-desc';
+    const llDir = opts.llDir || 'desc', tie = opts.tie || 'l2up';
+    const lessLL = (y, x) => { // strict y < x in the Loewy order
+      if (LL[y] !== LL[x]) return llDir === 'desc' ? LL[y] > LL[x] : LL[y] < LL[x];
+      if (tie === 'none') return false; const a = lams[y][1], b = lams[x][1]; return tie === 'l2up' ? a < b : a > b; };
+    const le = ord === 'path' ? ((y, x) => !!below[x][y]) : ((y, x) => y === x || lessLL(y, x));
+
+    // ---- standard modules: Δ_x = Hom(−, M_x) / (maps factoring through {y : y ≰ x}) ----
+    prog('standard modules');
+    const Kx = new Array(N);
+    for (let x = 0; x < N; x++) { const K = {};
+      for (let i = homTo[x].length - 1; i >= 0; i--) { const z = homTo[x][i]; const d = hdim(z, x); const sp = new Span(d);
+        if (!le(z, x)) for (let q = 0; q < d; q++) { const v = zeros(d); v[q] = 1; sp.add(v); }
+        else for (const e of outA[z]) { const zp = E[e].to; const Kp = K[zp]; if (!Kp) continue; for (const r of Kp.rows) { const w = pull(e, x, r); if (!isZero(w)) sp.add(w); } }
+        K[z] = sp; }
+      Kx[x] = K; }
+    const deltaDims = Kx.map((K, x) => { const a = zeros(N); for (const z of homTo[x]) a[z] = hdim(z, x) - K[z].dim; return a; });
+    const quot = (y, t) => { const K = Kx[y][t]; if (!K) return null; return { K, q: K.nonPivots() }; };
+    const qproj = (y, t, v) => { const Q = quot(y, t); if (!Q) return []; const w = Q.K.reduce(v); return Q.q.map(i => w[i]); };
+
+    // ---- minimal projective resolutions over B (any length) ----
+    prog('projective resolutions');
+    function topGens(F, W) {
+      const gens = [];
+      for (const zs of Object.keys(F)) { const z = +zs; const Fz = F[z]; if (!Fz.dim) continue;
+        const dims = W.map(t => hdim(z, t)); const rad = new Span(Fz.n);
+        for (const e of outA[z]) { const zp = E[e].to; const Fp = F[zp]; if (!Fp || !Fp.dim) continue; const dp = W.map(t => hdim(zp, t));
+          for (const r of Fp.rows) { const w = []; let o = 0; W.forEach((t, j) => { const part = r.slice(o, o + dp[j]); o += dp[j]; w.push(...(dims[j] ? (dp[j] ? pull(e, t, part) : zeros(dims[j])) : [])); }); if (!isZero(w)) rad.add(w); } }
+        for (const r of Fz.rows) if (rad.add(r)) gens.push({ z, v: r.slice() }); }
+      gens.sort((a, b) => a.z - b.z); return gens;
+    }
+    const res = new Array(N); let maxL = 0, tooLong = 0;
+    for (let x = 0; x < N; x++) {
+      const W = [[x]], d = [null]; let F = {}; for (const z of homTo[x]) if (Kx[x][z].dim) F[z] = Kx[x][z];
+      let prevW = [x];
+      for (let k = 1; k <= 8; k++) {
+        const g = topGens(F, prevW); if (!g.length) break;
+        if (k === 8) { tooLong++; break; }
+        const Wk = g.map(t => t.z);
+        const dk = prevW.map((t, row) => g.map(gen => { const dims = prevW.map(tt => hdim(gen.z, tt)); let o = 0; for (let r = 0; r < row; r++) o += dims[r]; const part = gen.v.slice(o, o + dims[row]); return isZero(part) ? null : part; }));
+        W.push(Wk); d.push(dk);
+        const cand = new Set(); Wk.forEach(t => homTo[t].forEach(z => cand.add(z)));
+        const Om = {};
+        for (const z of cand) { const dims = Wk.map(t => hdim(z, t)); const tot = dims.reduce((p, q) => p + q, 0); if (!tot) continue;
+          const tdims = prevW.map(t => hdim(z, t)); const ttot = tdims.reduce((p, q) => p + q, 0); let basis;
+          if (!ttot) basis = Array.from({ length: tot }, (_, i) => { const v = zeros(tot); v[i] = 1; return v; });
+          else { const cols = []; Wk.forEach((t, j) => { for (let q = 0; q < dims[j]; q++) { const e = zeros(dims[j]); e[q] = 1; const img = []; prevW.forEach((s, r) => { img.push(...(tdims[r] ? (dk[r][j] ? comp(z, t, s, dk[r][j], e) : zeros(tdims[r])) : [])); }); cols.push(img); } });
+            const Mrows = Array.from({ length: ttot }, (_, r) => cols.map(c => c[r])); basis = nullspace(Mrows, tot).basis; }
+          const sp = new Span(tot); basis.forEach(b => sp.add(b)); if (sp.dim) Om[z] = sp; }
+        F = Om; prevW = Wk;
+      }
+      res[x] = { W, d, L: W.length - 1 }; maxL = Math.max(maxL, W.length - 1);
+    }
+    if (tooLong) warn(`${tooLong} standard modules have resolutions longer than 7`);
+    ok(`Every Δ_x has a finite projective resolution, longest of length ${maxL}`);
+
+    // ---- Yoneda dims of Ext^k(Δ_x, Δ_y) ----
+    prog('Ext dimensions');
+    const extDims = new Map();
+    const quotDim = (y, t) => { const Q = quot(y, t); return Q ? Q.q.length : 0; };
+    for (let x = 0; x < N; x++) { const { W, d, L } = res[x];
+      for (let y = 0; y < N; y++) {
+        const cd = W.map(Wk => Wk.map(t => quotDim(y, t))); const c = cd.map(a => a.reduce((p, q) => p + q, 0));
+        if (!c.some(v => v)) continue;
+        const r = zeros(L + 1);
+        for (let k = 0; k < L; k++) { if (!c[k] || !c[k + 1]) continue; const rows = [];
+          W[k].forEach((z, j) => { const Q = quot(y, z); for (let q = 0; q < cd[k][j]; q++) { const h = zeros(hdim(z, y)); h[Q.q[q]] = 1; const img = [];
+            W[k + 1].forEach((w, l) => { if (!cd[k + 1][l]) return; const om = d[k + 1][j][l]; img.push(...(om ? qproj(y, w, comp(w, z, y, h, om)) : zeros(cd[k + 1][l]))); }); rows.push(img); } });
+          r[k] = rref(rows, c[k + 1]).piv.length; }
+        const e = c.map((ck, k) => ck - r[k] - (k ? r[k - 1] : 0));
+        if (e.some(v => v)) extDims.set(x * N + y, e);
+      } }
+    let qh = true;
+    for (let x = 0; x < N; x++) { const e = extDims.get(x * N + x) || [0]; if (e[0] !== 1 || e.slice(1).some(v => v)) { qh = false; } }
+    if (!qh) warn('End(Δ_x) ≠ k or Ext^{>0}(Δ_x,Δ_x) ≠ 0 for some x');
+    let dirBad = 0; for (const [kk, e] of extDims) { const x = Math.floor(kk / N), y = kk % N; if (x !== y && !le(x, y)) dirBad++; }
+    if (dirBad) { qh = false; warn(`Hom/Ext(Δ_x,Δ_y) ≠ 0 with x ≰ y for ${dirBad} pairs: not quasi-hereditary for this order`); }
+    if (qh) ok('End(Δ_x) = k, and Hom/Ext(Δ_x,Δ_y) ≠ 0 only when x < y');
+    // ---- BGG reciprocity check: (P_x : Δ_y) from the Grothendieck group must equal [∇_y : S_x] ----
+    { const nab = []; // ∇_y(z): Hom(y,z) modulo maps factoring through {w : w ≰ y}
+      for (let y = 0; y < N; y++) { const K = {}; const out = zeros(N);
+        for (const z of homFrom[y]) { const d = hdim(y, z); const sp = new Span(d);
+          if (!le(z, y)) for (let q = 0; q < d; q++) { const v = zeros(d); v[q] = 1; sp.add(v); }
+          else for (const e of inA[z]) { const zp = E[e].from; const Kp = K[zp]; if (!Kp) continue; for (const r of Kp.rows) { const w = comp(y, zp, z, E[e].vec, r); if (!isZero(w)) sp.add(w); } }
+          K[z] = sp; out[z] = d - sp.dim; }
+        nab.push(out); }
+      // linear extension of the order, largest first
+      const rest = new Set([...Array(N).keys()]); const lin = [];
+      while (rest.size) { let pick = -1; for (const y of rest) { let maximal = true; for (const w of rest) if (w !== y && le(y, w)) { maximal = false; break; } if (maximal) { pick = y; break; } } if (pick < 0) pick = rest.values().next().value; lin.push(pick); rest.delete(pick); }
+      let bgg = true, dimSum = 0;
+      for (let y = 0; y < N; y++) { let a = 0, b = 0; for (let z = 0; z < N; z++) { a += deltaDims[y][z]; b += nab[y][z]; } dimSum += a * b; }
+      for (let x = 0; x < N && bgg; x++) { const m = zeros(N);
+        for (const y of lin) { let v = hdim(y, x); for (const y2 of lin) { if (y2 === y) break; if (m[y2]) v -= m[y2] * deltaDims[y2][y]; } m[y] = v; }
+        for (let y = 0; y < N; y++) if (m[y] !== nab[y][x] || m[y] < 0 || (m[y] && !le(x, y))) { bgg = false; break; } }
+      if (bgg && dimSum === dimB) ok(`BGG reciprocity (P_x : Δ_y) = [∇_y : S_x] holds, and Σ dim Δ_y · dim ∇_y = dim B = ${dimB}`);
+      else { qh = false; warn('BGG reciprocity fails: B is not quasi-hereditary for this order'); } }
+    let maxExt = 0; for (const e of extDims.values()) e.forEach((v, k) => { if (v) maxExt = Math.max(maxExt, k); });
+
+    // ---- dg Hom complexes between resolutions ----
+    prog('Hom complexes');
+    const full = !!opts.full; const LM = maxL;
+    const Dcache = new Map();
+    const bkey = (k, i, l, j) => ((k * 16 + l) * 1024 + i) * 1024 + j;
+    function Dspace(x, y, nn) { const RX = res[x], RY = res[y]; const blocks = []; const index = new Map(); let off = 0;
+      for (let k = 0; k <= RX.L; k++) { const l = k - nn; if (l < 0 || l > RY.L) continue;
+        RX.W[k].forEach((src, i) => RY.W[l].forEach((tgt, j) => { const dm = hdim(src, tgt); if (!dm) return; const b = { k, i, l, j, src, tgt, off, dim: dm }; blocks.push(b); index.set(bkey(k, i, l, j), b); off += dm; })); }
+      return { blocks, size: off, get: (k, i, l, j) => index.get(bkey(k, i, l, j)) }; }
+    function applyD(x, y, nn, D, v) { const RX = res[x], RY = res[y]; const tgt = D.sp[nn + 1]; const out = zeros(tgt ? tgt.size : 0); if (!tgt) return out;
+      const sgn = (((nn % 2) + 2) % 2 === 0) ? P - 1 : 1;
+      for (const B of D.sp[nn].blocks) { const sub = v.slice(B.off, B.off + B.dim); if (isZero(sub)) continue;
+        if (B.l >= 1) RY.W[B.l - 1].forEach((t2, j2) => { const dc = RY.d[B.l][j2][B.j]; if (!dc) return; const TB = tgt.get(B.k, B.i, B.l - 1, j2); if (!TB) return; const pr = comp(B.src, B.tgt, t2, dc, sub); for (let q = 0; q < TB.dim; q++) if (pr[q]) out[TB.off + q] = (out[TB.off + q] + pr[q]) % P; });
+        if (B.k + 1 <= RX.L) RX.W[B.k + 1].forEach((s2, i2) => { const dc = RX.d[B.k + 1][B.i][i2]; if (!dc) return; const TB = tgt.get(B.k + 1, i2, B.l, B.j); if (!TB) return; const pr = comp(s2, B.src, B.tgt, sub, dc); for (let q = 0; q < TB.dim; q++) if (pr[q]) out[TB.off + q] = (out[TB.off + q] + sgn * pr[q]) % P; }); }
+      return out; }
+    function getD(x, y) { const kk = x * N + y; if (Dcache.has(kk)) return Dcache.get(kk);
+      const D = { x, y, sp: {}, dec: {} }; for (let nn = -LM - 1; nn <= LM + 1; nn++) D.sp[nn] = Dspace(x, y, nn);
+      const lo = full ? -LM : -1; const dm = {};
+      for (let nn = lo; nn <= LM; nn++) { const s = D.sp[nn].size; const cols = []; for (let c = 0; c < s; c++) { const e = zeros(s); e[c] = 1; cols.push(applyD(x, y, nn, D, e)); } dm[nn] = cols; }
+      const pivL = {}, freeC = {}, zb = {};
+      for (let nn = lo; nn <= LM; nn++) { const s = D.sp[nn].size, t = D.sp[nn + 1].size; const cols = dm[nn]; const rows = Array.from({ length: t }, (_, r) => cols.map(c => c[r]));
+        const ns = t ? nullspace(rows, s) : { basis: Array.from({ length: s }, (_, i) => { const v = zeros(s); v[i] = 1; return v; }), free: [...Array(s).keys()], pivCols: [] };
+        pivL[nn] = ns.pivCols; freeC[nn] = ns.free; zb[nn] = ns.basis; }
+      for (let nn = full ? -LM : 0; nn <= LM; nn++) { const F = freeC[nn]; const Bv = (pivL[nn - 1] || []).map(p => dm[nn - 1][p]);
+        const sp = new Span(F.length); const BF = Bv.map(b => F.map(f => b[f])); BF.forEach(b => { if (!sp.add(b)) throw new Error('B not independent'); });
+        const Hv = [], HF = []; zb[nn].forEach((z, i) => { const e = zeros(F.length); e[i] = 1; if (sp.add(e)) { Hv.push(z); HF.push(e); } });
+        const cols = BF.concat(HF); const M = Array.from({ length: F.length }, (_, r) => cols.map(c => c[r]));
+        D.dec[nn] = { F, nb: Bv.length, H: Hv, Minv: F.length ? invertMatrix(M) : [], Lprev: pivL[nn - 1] || [] }; }
+      Dcache.set(kk, D); return D; }
+    const decCoords = (D, nn, v) => { const dc = D.dec[nn]; const vF = dc.F.map(f => v[f]); return dc.Minv.map(row => { let s = 0; for (let i = 0; i < row.length; i++) if (row[i] && vF[i]) s += row[i] * vF[i] % P; return s % P; }); };
+    const projH = (D, nn, v) => { const dc = D.dec[nn]; if (!dc) return []; return decCoords(D, nn, v).slice(dc.nb); };
+    const homot = (D, nn, v) => { const dc = D.dec[nn]; const out = zeros(D.sp[nn - 1] ? D.sp[nn - 1].size : 0); if (!dc || !dc.nb) return out; const c = decCoords(D, nn, v); for (let j = 0; j < dc.nb; j++) if (c[j]) out[dc.Lprev[j]] = c[j]; return out; };
+    function muD(x, y, z, m, nn, g, f) { const Dxy = getD(x, y), Dyz = getD(y, z), Dxz = getD(x, z); const R = Dxz.sp[m + nn]; const out = zeros(R ? R.size : 0); if (!R || !R.size) return out;
+      for (const Bf of Dxy.sp[nn].blocks) { const fs = f.slice(Bf.off, Bf.off + Bf.dim); if (isZero(fs)) continue;
+        for (const Bg of Dyz.sp[m].blocks) { if (Bg.k !== Bf.l || Bg.i !== Bf.j) continue; const gs = g.slice(Bg.off, Bg.off + Bg.dim); if (isZero(gs)) continue;
+          const TB = R.get(Bf.k, Bf.i, Bg.l, Bg.j); if (!TB) continue; const pr = comp(Bf.src, Bf.tgt, Bg.tgt, gs, fs); for (let q = 0; q < TB.dim; q++) if (pr[q]) out[TB.off + q] = (out[TB.off + q] + pr[q]) % P; } }
+      return out; }
+
+    // ---- generators (bases of Ext^k) on the needed pairs ----
+    prog('Ext bases');
+    const inDeg = full ? [...Array(LM + 1).keys()] : [0, 1];
+    const adj = Array.from({ length: N }, () => []);
+    for (const [kk, e] of extDims) { const x = Math.floor(kk / N), y = kk % N; if (x === y) continue; if (inDeg.some(d => e[d])) adj[x].push(y); }
+    const need = new Set();
+    for (let x = 0; x < N; x++) { const seen = new Uint8Array(N); const st = [...adj[x]]; st.forEach(y => seen[y] = 1); while (st.length) { const y = st.pop(); need.add(x * N + y); for (const w of adj[y]) if (!seen[w]) { seen[w] = 1; st.push(w); } } }
+    for (const [kk, e] of extDims) { const x = Math.floor(kk / N), y = kk % N; if (x !== y && e.some(v => v)) need.add(kk); }
+    const gens = []; const genAt = new Map(); let mism = 0; let cnt = 0; const pairs = [...need].sort((a, b) => a - b);
+    for (const kk of pairs) { const x = Math.floor(kk / N), y = kk % N; const D = getD(x, y); const e = extDims.get(kk) || [];
+      for (let deg = 0; deg <= LM; deg++) { const Hs = D.dec[deg].H; if (Hs.length !== (e[deg] || 0)) mism++; Hs.forEach((h, i) => { const g = { id: gens.length, src: x, tgt: y, deg, i, vec: h }; gens.push(g); genAt.set(`${kk}:${deg}:${i}`, g); }); }
+      if (++cnt % 200 === 0) prog(`Ext bases ${cnt}/${pairs.length}`); }
+    if (mism) warn(`Ext dimensions from Hom complexes disagree with Yoneda at ${mism} places`); else ok('Ext dimensions agree between Yoneda complexes and Hom complexes of resolutions');
+
+    // ---- A∞ structure by homotopy transfer (Merkulov), m_n = p ∘ p_n ∘ i ----
+    prog('A∞ structure');
+    const maxT = opts.maxTuples || 3000000;
+    const outTerms = new Map(); const addTerm = (gid, key, c) => { let m = outTerms.get(gid); if (!m) { m = new Map(); outTerms.set(gid, m); } m.set(key, md((m.get(key) || 0) + c)); };
+    const singles = gens.filter(g => inDeg.includes(g.deg) && !(g.deg === 0 && g.src === g.tgt));
+    const bySrc = Array.from({ length: N }, () => []), byTgt = Array.from({ length: N }, () => []);
+    singles.forEach(g => { bySrc[g.src].push(g); byTgt[g.tgt].push(g); });
+    const Gp = new Map();
+    for (const g of singles) Gp.set(String(g.id), { arr: [g.id], src: g.src, tgt: g.tgt, gdeg: g.deg, vec: g.vec.map(v => md(-v)) });
+    const levels = [[...Gp.keys()]]; let truncated = false, total = 0, maxLen = 1; const limitH = full ? Infinity : 2;
+    for (let len = 2; len <= 80; len++) {
+      const cand = new Map();
+      const pushCand = arr => { const k = arr.join(','); if (cand.has(k)) return; let nH = 0; for (const id of arr) if (!gens[id].deg) nH++; if (nH > limitH) return; cand.set(k, arr); };
+      for (const k of levels[len - 2]) { const u = Gp.get(k); if (!u) continue; for (const a of bySrc[u.tgt]) pushCand([a.id, ...u.arr]); for (const a of byTgt[u.src]) pushCand([...u.arr, a.id]); }
+      for (let s = 2; s <= len - 2; s++) { const t = len - s; const byT = new Map(); for (const kw of levels[t - 1]) { const w = Gp.get(kw); let l = byT.get(w.tgt); if (!l) byT.set(w.tgt, l = []); l.push(w); }
+        for (const ku of levels[s - 1]) { const u = Gp.get(ku); const l = byT.get(u.src); if (l) for (const w of l) pushCand([...u.arr, ...w.arr]); } }
+      if (!cand.size) break;
+      const lev = [];
+      for (const [k, arr] of cand) {
+        if (++total > maxT) { truncated = true; break; }
+        const nn = arr.length; const src = gens[arr[nn - 1]].src, tgt = gens[arr[0]].tgt;
+        let sum = 0; for (const id of arr) sum += gens[id].deg; const ldeg = sum + 2 - nn;
+        const Dst = getD(src, tgt); const sp = Dst.sp[ldeg]; if (!sp || !sp.size) continue;
+        const lam = zeros(sp.size); let any = false, sPref = 0;
+        for (let s = 1; s < nn; s++) { sPref += gens[arr[s - 1]].deg; const t = nn - s;
+          const A1 = Gp.get(arr.slice(0, s).join(',')), A2 = Gp.get(arr.slice(s).join(',')); if (!A1 || !A2) continue;
+          const prod = muD(A2.src, A1.src, A1.tgt, A1.gdeg, A2.gdeg, A1.vec, A2.vec);
+          let sg = ((s + 1) % 2 === 0) ? 1 : P - 1; if (((1 - t) * sPref) % 2 !== 0) sg = P - sg;
+          for (let q = 0; q < prod.length; q++) if (prod[q]) { lam[q] = (lam[q] + sg * prod[q]) % P; any = true; } }
+        if (!any || isZero(lam)) continue;
+        if (Dst.dec[ldeg]) projH(Dst, ldeg, lam).forEach((c, i) => { if (!c) return; const g = genAt.get(`${src * N + tgt}:${ldeg}:${i}`); if (g) addTerm(g.id, k, c); });
+        if (Dst.dec[ldeg] && ldeg - 1 >= (full ? -LM : -1)) { const hv = homot(Dst, ldeg, lam); if (!isZero(hv)) { Gp.set(k, { arr, src, tgt, gdeg: ldeg - 1, vec: hv }); lev.push(k); } }
+      }
+      levels.push(lev); maxLen = len; if (truncated) break;
+      prog(`A∞ structure: length ${len}, ${total} tuples`);
+    }
+    if (truncated) warn(`Differential truncated after ${maxT} tuples`); else ok(`A∞ structure complete (${total} tuples examined, longest nonzero length ${maxLen})`);
+
+    // ---- bocs differential ----
+    const diff = {};
+    for (const [gid, m] of outTerms) { const terms = [];
+      for (const [k, c] of m) { if (!c) continue; const arr = k.split(',').map(Number); const nn = arr.length; let e = 0; arr.forEach((id, j) => { e += (nn - 1 - j) * (gens[id].deg - 1); });
+        terms.push({ c: (Math.abs(e) % 2) ? c : md(-c), path: arr }); }
+      if (terms.length) diff[gid] = terms; }
+    prog('checking d² = 0');
+    const hasHigher = gens.some(g => g.deg >= 2);
+    if (!hasHigher || full) { let ops = 0, bad = 0, done = true; const budget = opts.d2Budget || 2e7;
+      for (const g of gens) { const ts = diff[g.id]; if (!ts) continue; const acc = new Map();
+        for (const t of ts) { let sg = 0; for (let i = 0; i < t.path.length; i++) { const phi = t.path[i]; const us = diff[phi];
+          if (us) for (const u of us) { ops += t.path.length + u.path.length; const kk = t.path.slice(0, i).concat(u.path, t.path.slice(i + 1)).join(','); let c = t.c * u.c % P; if (sg % 2) c = md(-c); acc.set(kk, md((acc.get(kk) || 0) + c)); }
+          sg += 1 - gens[phi].deg; } }
+        for (const v of acc.values()) if (v) { bad++; break; } if (ops > budget) { done = false; break; } }
+      if (bad) warn(`d² ≠ 0 on ${bad} arrows`); else if (done) ok('d² = 0 verified on every arrow'); else ok('d² = 0 on all arrows checked (check stopped early)');
+    } else ok(`Ext² or higher is nonzero for some pairs: relations from Ext² are listed; d² = 0 holds modulo them`);
+
+    const ext = []; for (const [kk, e] of extDims) ext.push([Math.floor(kk / N), kk % N, ...e]);
+    const diffOut = {}; for (const gid of Object.keys(diff)) diffOut[gid] = diff[gid].map(t => ({ r: ratrec(t.c), path: t.path }));
+    return {
+      n, NV, objects: lams.map((l, i) => ({ id: i, lam: l, LL: LL[i], proj: l[0] === 1, inj: l[2] === n, supp: [...supp[i].keys()].filter(v => supp[i][v]) })),
+      arrowsQ: E.map((e, i) => ({ from: e.from, to: e.to, type: arrType[i] })), dimB, order: ord,
+      delta: deltaDims.map(a => ({ dims: a, total: a.reduce((p, q) => p + q, 0) })),
+      resolutions: res.map(r => ({ W: r.W.slice(1) })), maxL, maxExt,
+      ext, gens: gens.map(g => ({ id: g.id, src: g.src, tgt: g.tgt, deg: g.deg })), diff: diffOut, checks, truncated, qh,
+      timings: { total: Date.now() - T0 },
+      _internal: opts.keepInternal ? { gens, diff } : undefined
+    };
+  }
+  return { compute, binom3, ratrec, P };
+})();
+
+</script>
+<script>
+{
+const ENG = document.getElementById('engine-src').textContent;
+const EngMain = new Function(ENG + '\n;return Aus2Engine;')();
+const $ = s => document.querySelector(s);
+const SUB = '₀₁₂₃₄₅₆₇₈₉';
+const sub = s => String(s).replace(/\d/g, d => SUB[d]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = 'aus2-bocs-v1';
+const AXC = ['#7cc4d8', '#ece4f1', '#e7b867'];
+let st = { n: 4, order: 'loewy', llDir: 'desc', tie: 'l2up', view: null, roots: false, showLL: true, mode: 'auto', solid: true, dashed: true, list: 'v', hx: 1, depth: null, lay2: {} };
+try { const s = JSON.parse(localStorage.getItem(LS)); if (s && s.n) Object.assign(st, s); } catch (e) {}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
+let syncing = false, bqEls = null, drag = null, justDragged = false, hoverObj = null;
+const scA = document.getElementById('scAR'), scB = document.getElementById('scBQ');
+let R = null, sel = null, selA = null, gen = {}, arrows = [], rels = [], inc = [], revIdx = null, geom = null, geomB = null, listLimit = 250;
+
+// ---------- controls ----------
+function drawControls() {
+  const ns = $('#nsel'); if (!ns.options.length) for (let k = 2; k <= 10; k++) ns.add(new Option(String(k), k)); ns.value = st.n;
+  $('#nobj').textContent = EngMain.binom3(st.n) + ' objects M(λ)';
+  document.querySelectorAll('#ordSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === st.order));
+  document.querySelectorAll('#dirSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === st.llDir));
+  document.querySelectorAll('#tieSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === st.tie));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === st.mode));
+  document.querySelectorAll('#lSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === st.list));
+  $('#llOpts').hidden = st.order !== 'loewy';
+  $('#cRoots').checked = st.roots; $('#cLL').checked = st.showLL; $('#cSolid').checked = st.solid; $('#cDashed').checked = st.dashed;
+  $('#hx').value = st.hx; $('#hxv').textContent = '×' + (+st.hx).toFixed(2);
+  $('#ordNote').textContent = st.order === 'path'
+    ? 'x ≤ y iff there is a path x → y in the 2-AR quiver. Then Δ_λ = P_λ, there is no Ext¹, and d is dual to composition.'
+    : 'Ordered by the Loewy length ℓℓ(M(λ)) = λ₃ − λ₁ + 1 as N-modules. Equal lengths must be broken: with ties incomparable, Ext¹ links standard modules of equal Loewy length and B is not quasi-hereditary (Checks shows this). Longer-is-smaller with either tie rule is quasi-hereditary.';
+}
+$('#nsel').onchange = e => { st.n = +e.target.value; run(true); };
+$('#ordSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.o === st.order) return; st.order = b.dataset.o; run(true); };
+$('#dirSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.d === st.llDir) return; st.llDir = b.dataset.d; run(true); };
+$('#tieSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.t === st.tie) return; st.tie = b.dataset.t; run(true); };
+$('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.mode = b.dataset.m; save(); drawControls(); renderBQ(); };
+$('#lSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.list = b.dataset.l; listLimit = 250; save(); drawControls(); renderList(); };
+$('#cRoots').onchange = e => { st.roots = e.target.checked; save(); renderAll(); };
+$('#cLL').onchange = e => { st.showLL = e.target.checked; save(); renderAR(); };
+$('#cSolid').onchange = e => { st.solid = e.target.checked; save(); renderBQ(); };
+$('#cDashed').onchange = e => { st.dashed = e.target.checked; save(); renderBQ(); };
+$('#flt').oninput = () => { listLimit = 250; renderList(); };
+let rafG = 0; const relayout = (bqToo = true) => { cancelAnimationFrame(rafG); rafG = requestAnimationFrame(() => { if (!R) return; const f = (scA.scrollLeft + scA.clientWidth / 2) / Math.max(1, scA.scrollWidth); setGeom(); renderAR(); drawGizmo(); if (bqToo) repositionBQ(); syncing = true; scA.scrollLeft = f * scA.scrollWidth - scA.clientWidth / 2; scB.scrollLeft = f * scB.scrollWidth - scB.clientWidth / 2; requestAnimationFrame(() => syncing = false); }); };
+$('#hx').oninput = e => { st.hx = +e.target.value; $('#hxv').textContent = '×' + st.hx.toFixed(2); relayout(arrows.length <= 1400); };
+$('#hx').onchange = () => { save(); if (arrows.length > 1400) relayout(); };
+
+// ---------- computing ----------
+let worker = null, wurl = null, runId = 0;
+function mkWorker() { try { if (!wurl) wurl = URL.createObjectURL(new Blob([ENG + '\n;onmessage=function(e){try{var r=Aus2Engine.compute(e.data,function(m){postMessage({t:"p",m:m})});postMessage({t:"r",r:r})}catch(err){postMessage({t:"e",m:String(err&&err.message||err)})}}'], { type: 'text/javascript' })); return new Worker(wurl); } catch (e) { return null; } }
+function busy(on, msg) { $('#busy').classList.toggle('on', on); if (msg) $('#busyMsg').textContent = msg; }
+function run(reset) {
+  save(); drawControls(); if (reset) { sel = null; selA = null; }
+  if (worker) { worker.terminate(); worker = null; }
+  const id = ++runId; const opts = { n: st.n, order: st.order, llDir: st.llDir, tie: st.tie, maxTuples: 3000000 };
+  busy(true, 'starting'); $('#stat').textContent = 'Computing…';
+  const main = () => setTimeout(() => { try { const r = EngMain.compute(opts); if (id === runId) done(r); } catch (err) { fail(err.message || String(err)); } }, 30);
+  const w = mkWorker(); if (!w) return main();
+  worker = w;
+  w.onmessage = e => { if (id !== runId) return; const d = e.data; if (d.t === 'p') busy(true, d.m); else if (d.t === 'r') { w.terminate(); worker = null; done(d.r); } else { w.terminate(); worker = null; fail(d.m); } };
+  w.onerror = ev => { ev.preventDefault(); w.terminate(); worker = null; if (id === runId) main(); };
+  w.postMessage(opts);
+}
+function fail(m) { busy(false); $('#stat').textContent = 'Error: ' + m; }
+function done(r) {
+  R = r; busy(false); revIdx = null; gen = {}; let cs = 0, cd = 0, cr = 0;
+  R.gens.forEach(g => { if (g.src === g.tgt || g.deg > 2) return; const o = Object.assign({}, g); o.name = g.deg === 1 ? 'ε' + sub(++cs) : g.deg === 0 ? 'φ' + sub(++cd) : 'ρ' + sub(++cr); gen[g.id] = o; });
+  arrows = Object.values(gen).filter(g => g.deg < 2); rels = Object.values(gen).filter(g => g.deg === 2);
+  inc = R.objects.map(() => []); arrows.forEach(a => { inc[a.src].push(a.id); inc[a.tgt].push(a.id); });
+  const grp = new Map(); arrows.forEach(a => { const k = a.src + '>' + a.tgt; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(a); });
+  grp.forEach(l => { const so = l.filter(a => a.deg === 1), da = l.filter(a => a.deg !== 1); so.forEach((a, i) => { a.sIdx = i; a.sCnt = so.length; a.bend = 0; }); da.forEach((a, i) => a.bend = 0.14 + 0.13 * i); });
+  const ns = arrows.filter(a => a.deg === 1).length;
+  $('#stat').innerHTML = `<b>n = ${R.n}</b> · ${R.objects.length} objects · dim B = <b>${R.dimB}</b> · <b>${ns}</b> solid · <b>${arrows.length - ns}</b> dashed${rels.length ? ` · <b>${rels.length}</b> relations` : ''} · ${(R.timings.total / 1000).toFixed(1)} s`;
+  $('#checks').innerHTML = R.checks.map(c => `<li class="${c.ok ? '' : 'bad'}">${esc(c.msg)}</li>`).join('');
+  drawNtri(); renderAll();
+}
+
+// ---------- labels ----------
+const lam = i => R.objects[i].lam;
+const tri = i => R.n < 10 ? lam(i).join('') : lam(i).join(',');
+const triHtml = i => `<span class="tri">${tri(i)}</span>`;
+const objNames = i => { const o = R.objects[i]; const t = []; if (o.proj) t.push('projective'); if (o.inj) t.push('injective'); return t.join(', '); };
+function fmtC(rr, lead) { const [a, b] = rr; const neg = a < 0; const m = Math.abs(a); const mag = b === 0 ? `(${a} mod p)` : b === 1 ? (m === 1 ? '' : String(m)) : `${m}/${b}`; return { neg, mag, txt: (neg ? '−' : (lead ? '' : '+')) + (b === 1 ? String(m) : b === 0 ? mag : `${m}/${b}`) }; }
+function prod(path) { return path.map(id => `<span class="g" data-g="${id}">${gen[id] ? gen[id].name : '?'}</span>`).join(''); }
+// quiver of N as a small triangle, support highlighted
+function ntriSvg(i, w) { const n = R.n, NV = R.NV; const u = Math.min(26, (w - 24) / Math.max(1, 2 * (n - 1))); const W = 24 + 2 * (n - 1) * u, H = 24 + (n - 1) * u;
+  const P = NV.map(([a, b]) => [12 + (a + b - 2) * u, 12 + (n - 1 - (b - a)) * u]); const on = new Set(i === null ? [] : R.objects[i].supp);
+  let s = ''; NV.forEach(([a, b], k) => { NV.forEach(([c, d], m) => { if ((c === a - 1 && d === b) || (c === a && d === b - 1)) s += `<line class="nte" x1="${P[k][0]}" y1="${P[k][1]}" x2="${P[m][0]}" y2="${P[m][1]}"/>`; }); });
+  NV.forEach((v, k) => s += `<circle class="ntv${on.has(k) ? ' on' : ''}" cx="${P[k][0]}" cy="${P[k][1]}" r="${Math.max(3, Math.min(6, u / 3.2))}"/>`);
+  return { s, W, H }; }
+function drawNtri() { const svg = $('#ntri'); const f = ntriSvg(hoverObj !== null ? hoverObj : sel, 240); svg.setAttribute('viewBox', `0 0 ${f.W} ${f.H}`); svg.setAttribute('width', f.W); svg.setAttribute('height', f.H); svg.innerHTML = f.s; }
+const miniTri = (i, w) => { const f = ntriSvg(i, w); return `<svg class="mini" width="${f.W}" height="${f.H}" viewBox="0 0 ${f.W} ${f.H}">${f.s}</svg>`; };
+function legend() { $('#arLegend').innerHTML = [0, 1, 2].map(k => `<span><i class="sw" style="background:${AXC[k]}"></i>λ${sub(k + 1)} + 1</span>`).join('') + '<span><i class="h"></i>support of Δ<sub>λ</sub></span><span>dotted: λ ↦ λ + (1,1,1)</span>'; }
+
+// ---------- 3D view: rows of R map λ ∈ R³ to (screen x, screen y up, depth toward viewer) ----------
+function baseView(phi) { const r6 = Math.sqrt(6), r2 = Math.sqrt(2), r3 = Math.sqrt(3); const x = [1 / r6, 2 / r6, 1 / r6], y = [-1 / r2, 0, 1 / r2], z = [1 / r3, -1 / r3, 1 / r3];
+  const c = Math.cos(phi), sn = Math.sin(phi); return [x.map((v, i) => v * c + z[i] * sn), y.slice(), z.map((v, i) => -x[i] * sn + v * c)]; }
+const phiCache = new Map();
+function autoPhi() { if (phiCache.has(st.n)) return phiCache.get(st.n); const L = R.objects.map(o => o.lam); let best = [0.2, -1];
+  for (let ph = 0.12; ph <= 0.22; ph += 0.0025) { const V = baseView(ph); const P2 = L.map(l => [V[0][0] * l[0] + V[0][1] * l[1] + V[0][2] * l[2], V[1][0] * l[0] + V[1][1] * l[1] + V[1][2] * l[2]]);
+    let m = 1e9; for (let i = 0; i < P2.length && m > best[1]; i++) for (let j = i + 1; j < P2.length; j++) { const q = Math.hypot(P2[i][0] - P2[j][0], P2[i][1] - P2[j][1]); if (q < m) { m = q; if (m <= best[1]) break; } }
+    if (m > best[1] + 1e-9) best = [ph, m]; }
+  phiCache.set(st.n, best[0]); return best[0]; }
+const curView = () => st.view || baseView(autoPhi());
+function orthonorm(V) { const n = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }; const x = n(V[0]); let y = V[1].map((v, i) => v - x[i] * (x[0] * V[1][0] + x[1] * V[1][1] + x[2] * V[1][2])); y = n(y);
+  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; return [x, y, z]; }
+function rotView(ax, ang) { const V = curView().map(r => r.slice()); const c = Math.cos(ang), sn = Math.sin(ang);
+  if (ax === 'y') { const x = V[0], z = V[2]; V[0] = x.map((v, i) => v * c + z[i] * sn); V[2] = z.map((v, i) => -x[i] * sn + v * c); }
+  else { const y = V[1], z = V[2]; V[1] = y.map((v, i) => v * c - z[i] * sn); V[2] = y.map((v, i) => v * sn + z[i] * c); }
+  st.view = orthonorm(V); }
+function rotAbout(u, th) { // rotate the picture about the view-space unit axis u by th (right-hand rule)
+  const l = Math.hypot(u[0], u[1], u[2]) || 1; const [x, y, z] = u.map(v => v / l); const c = Math.cos(th), sn = Math.sin(th), t = 1 - c;
+  const M = [[c + x * x * t, x * y * t - z * sn, x * z * t + y * sn], [y * x * t + z * sn, c + y * y * t, y * z * t - x * sn], [z * x * t - y * sn, z * y * t + x * sn, c + z * z * t]];
+  const V = curView(); st.view = orthonorm([0, 1, 2].map(i => [0, 1, 2].map(j => M[i][0] * V[0][j] + M[i][1] * V[1][j] + M[i][2] * V[2][j]))); }
+const axisView = i => { const V = curView(); return [V[0][i], V[1][i], V[2][i]]; };
+let gzActive = null; // index of the axis being spun, or 'roll'
+function project() { const V = curView(); return R.objects.map(o => { const l = o.lam; return [V[0][0] * l[0] + V[0][1] * l[1] + V[0][2] * l[2], -(V[1][0] * l[0] + V[1][1] * l[1] + V[1][2] * l[2]), V[2][0] * l[0] + V[2][1] * l[1] + V[2][2] * l[2]]; }); }
+function drawGizmo() { const svg = $('#giz'); if (!R) return; const V = curView(); const c = 68, r = 44;
+  const ax = [0, 1, 2].map(i => ({ i, x: V[0][i], y: V[1][i], z: V[2][i] })).sort((a, b) => a.z - b.z);
+  let s = `<circle cx="${c}" cy="${c}" r="${r + 15}" fill="none" stroke="${gzActive === 'roll' ? '#ff8fa3' : '#3d2b47'}" stroke-width="9" opacity="${gzActive === 'roll' ? 0.55 : 0.9}"/>`;
+  [30, 150, 270].forEach(d => { const a = d * Math.PI / 180, b = (d + 14) * Math.PI / 180; s += `<path d="M${(c + (r + 15) * Math.cos(a)).toFixed(1)},${(c - (r + 15) * Math.sin(a)).toFixed(1)} A${r + 15},${r + 15} 0 0 0 ${(c + (r + 15) * Math.cos(b)).toFixed(1)},${(c - (r + 15) * Math.sin(b)).toFixed(1)}" fill="none" stroke="#c3b1cc" stroke-width="2" opacity=".6"/>`; });
+  if (typeof gzActive === 'number') { const a = axisView(gzActive); const al = Math.hypot(...a); const u0 = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    let u = [a[1] * u0[2] - a[2] * u0[1], a[2] * u0[0] - a[0] * u0[2], a[0] * u0[1] - a[1] * u0[0]]; const ul = Math.hypot(...u); u = u.map(v => v / ul);
+    const w = [(a[1] * u[2] - a[2] * u[1]) / al, (a[2] * u[0] - a[0] * u[2]) / al, (a[0] * u[1] - a[1] * u[0]) / al]; const pts = [];
+    for (let k = 0; k <= 48; k++) { const t = k / 48 * 2 * Math.PI; pts.push(`${(c + r * 0.85 * (Math.cos(t) * u[0] + Math.sin(t) * w[0])).toFixed(1)},${(c - r * 0.85 * (Math.cos(t) * u[1] + Math.sin(t) * w[1])).toFixed(1)}`); }
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${AXC[gzActive]}" stroke-width="1.5" stroke-dasharray="3 3"/>`; }
+  ax.forEach(a => { s += `<line x1="${c}" y1="${c}" x2="${(c - r * a.x * 0.55).toFixed(1)}" y2="${(c + r * a.y * 0.55).toFixed(1)}" stroke="${AXC[a.i]}" stroke-width="1.5" stroke-dasharray="2 3" opacity=".45"/>`; });
+  ax.forEach(a => { const on = gzActive === a.i; const op = on ? 1 : (0.45 + 0.55 * (a.z + 1) / 2).toFixed(2); const tx = c + r * a.x, ty = c - r * a.y;
+    s += `<line x1="${c}" y1="${c}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${AXC[a.i]}" stroke-width="${on ? 4.5 : 3}" stroke-linecap="round" opacity="${op}"/><circle class="gzball" data-ax="${a.i}" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="${on ? 12.5 : 11}" fill="${AXC[a.i]}" stroke="${on ? '#fff' : 'none'}" stroke-width="2" opacity="${op}"/><text x="${tx.toFixed(1)}" y="${(ty + 0.5).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="11.5" font-weight="600" fill="#1a0f1f" pointer-events="none">λ${sub(a.i + 1)}</text>`; });
+  s += `<circle cx="${c}" cy="${c}" r="3" fill="#c3b1cc"/>`; svg.innerHTML = s; }
+const layKey = () => R ? String(R.n) : '';
+function layout() { return (st.lay2 && st.lay2[layKey()]) || {}; }
+function setLayout(ov) { st.lay2 = st.lay2 || {}; const k = layKey(); if (ov && Object.keys(ov).length) { delete st.lay2[k]; st.lay2[k] = ov; const ks = Object.keys(st.lay2); while (ks.length > 30) delete st.lay2[ks.shift()]; } else delete st.lay2[k]; save(); }
+function setGeom() {
+  const raw = project(); const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]), zs = raw.map(p => p[2]); const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const S = 84, pad = 36, hx = st.hx || 1;
+  const mk = (s, extra) => { const g = { s, hx, x0, y0, pad, raw, W: pad * 2 + (x1 - x0) * s * hx, H: pad * 2 + (y1 - y0) * s + extra }; g.pos = raw.map(([x, y]) => [pad + (x - x0) * s * hx, pad + (y - y0) * s]); return g; };
+  geom = mk(S, st.roots ? 26 : 0); geom.depth = zs.map(z => z1 > z0 ? (z - z0) / (z1 - z0) : 1);
+  geomB = mk(S * 1.25, 26);
+  const ov = layout(); for (const k of Object.keys(ov)) { const i = +k; if (i < geomB.pos.length) { geomB.pos[i] = [geomB.pos[i][0] + ov[k][0] * geomB.s * hx, geomB.pos[i][1] + ov[k][1] * geomB.s]; } }
+  for (const [x, y] of geomB.pos) { geomB.W = Math.max(geomB.W, x + pad); geomB.H = Math.max(geomB.H, y + pad + 26); }
+  $('#rlay').hidden = !Object.keys(ov).length; }
+function sizeSvg(svg, g) { svg.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`); svg.setAttribute('width', Math.round(g.W)); svg.setAttribute('height', Math.round(g.H)); }
+const shorten = (x, y, tx, ty, r) => { const d = Math.hypot(tx - x, ty - y) || 1; return [x + (tx - x) * r / d, y + (ty - y) * r / d]; };
+const MK = `<defs>${[['mA0', AXC[0]], ['mA1', AXC[1]], ['mA2', AXC[2]], ['mS', '#f8f1f9'], ['mD', '#8f7aa8'], ['mR', '#ff8fa3'], ['mW', '#ffffff']].map(([id, c]) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="${c}"/></marker>`).join('')}</defs>`;
+const labelSvg = (i, x, y) => `<text class="rl" x="${x}" y="${y}" text-anchor="middle">${tri(i)}</text>`;
+
+// ---------- 2-AR quiver ----------
+function renderAR() {
+  const svg = $('#ar'); const O = R.objects, P = geom.pos; const sup = sel !== null ? R.delta[sel].dims : null;
+  let s = MK;
+  if (sup) { s += '<g class="halo">'; O.forEach((o, i) => { if (sup[i]) s += `<circle cx="${P[i][0]}" cy="${P[i][1]}" r="${19 + 3 * Math.min(sup[i], 4)}"/>`; }); s += '</g>'; }
+  const byLam = new Map(); O.forEach((o, i) => byLam.set(o.lam.join(','), i));
+  s += '<g>'; O.forEach((o, i) => { const t = byLam.get(o.lam.map(v => v + 1).join(',')); if (t === undefined) return; const a = shorten(P[i][0], P[i][1], P[t][0], P[t][1], 13), b = shorten(P[t][0], P[t][1], P[i][0], P[i][1], 13); s += `<line class="tau" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }); s += '</g>';
+  s += '<g>'; R.arrowsQ.forEach(a => { const [x1, y1] = P[a.from], [x2, y2] = P[a.to]; const p = shorten(x1, y1, x2, y2, 13), q = shorten(x2, y2, x1, y1, 14); const dz = (geom.depth[a.from] + geom.depth[a.to]) / 2; s += `<line class="gA t${a.type}" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" opacity="${(0.3 + 0.6 * dz).toFixed(2)}" marker-end="url(#mA${Math.max(0, a.type)})"/>`; }); s += '</g>';
+  O.map((o, i) => i).sort((a, b) => geom.depth[a] - geom.depth[b]).forEach(i => { const o = O[i]; const [x, y] = P[i]; const m = sup ? sup[i] : 0; const cl = (m ? ' sup' : '') + (sel === i ? ' sel' : '') + (sup && !m ? ' fade' : ''); const t = m ? m : (st.showLL ? o.LL : ''); const dz = geom.depth[i];
+    s += `<g class="vx${cl}" data-v="${i}" style="opacity:${(0.55 + 0.45 * dz).toFixed(2)}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(9.5 + 2.5 * dz).toFixed(1)}"/><text x="${x.toFixed(1)}" y="${(y + 0.5).toFixed(1)}">${t}</text></g>`; });
+  if (st.roots) O.forEach((o, i) => s += labelSvg(i, P[i][0], P[i][1] + 27)); else if (sel !== null) s += labelSvg(sel, P[sel][0], P[sel][1] + 27);
+  svg.innerHTML = s; sizeSvg(svg, geom);
+}
+
+// ---------- biquiver ----------
+function curve(a) { const [x1, y1] = geomB.pos[a.src], [x2, y2] = geomB.pos[a.tgt]; const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1; const nx = -dy / L, ny = dx / L;
+  if (a.deg === 1) { const o = (a.sIdx - (a.sCnt - 1) / 2) * 6; const ax = x1 + nx * o, ay = y1 + ny * o, bx = x2 + nx * o, by = y2 + ny * o; const p = shorten(ax, ay, bx, by, 11), q = shorten(bx, by, ax, ay, 12);
+    return { d: `M${p[0].toFixed(1)},${p[1].toFixed(1)} L${q[0].toFixed(1)},${q[1].toFixed(1)}`, mx: (p[0] + q[0]) / 2 + nx * 9, my: (p[1] + q[1]) / 2 + ny * 9 }; }
+  const b = a.bend * Math.min(L, 260) / L; const cx = (x1 + x2) / 2 + nx * b * L, cy = (y1 + y2) / 2 + ny * b * L;
+  const p = shorten(x1, y1, cx, cy, 11), q = shorten(x2, y2, cx, cy, 12);
+  return { d: `M${p[0].toFixed(1)},${p[1].toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${q[0].toFixed(1)},${q[1].toFixed(1)}`, mx: 0.25 * p[0] + 0.5 * cx + 0.25 * q[0], my: 0.25 * p[1] + 0.5 * cy + 0.25 * q[1] }; }
+function effMode() { return st.mode === 'auto' ? ((arrows.length > 1400 && (sel !== null || selA !== null)) ? 'vertex' : 'all') : st.mode; }
+function renderBQ() {
+  const svg = $('#bq'); const P = geomB.pos; const mode = effMode();
+  const terms = selA !== null ? (R.diff[selA] || []) : []; const tset = new Set(); const bigD = terms.length > 40; if (!bigD) terms.forEach(t => t.path.forEach(id => tset.add(id)));
+  $('#modeNote').textContent = (mode === 'vertex' ? `Drawing the arrows at the selected vertex, plus the selected arrow and the arrows in its differential (${arrows.length} arrows in total).` : `Drawing all ${arrows.length} arrows.`) + (bigD ? ` d(${gen[selA].name}) has ${terms.length} terms: hover a row of its table to draw that path.` : '');
+  const vis = []; for (const a of arrows) { const rel = a.id === selA || tset.has(a.id); const incd = sel !== null && (a.src === sel || a.tgt === sel);
+    if (!rel && !(a.deg === 1 ? st.solid : st.dashed)) continue; if (!rel && mode === 'vertex' && !incd) continue;
+    vis.push([a, a.id === selA ? 'self' : tset.has(a.id) ? 'term' : incd ? 'inc' : (sel !== null || selA !== null) ? 'fade' : '']); }
+  const rank = { fade: 0, '': 1, inc: 2, term: 3, self: 4 }; vis.sort((p, q) => rank[p[1]] - rank[q[1]]);
+  let s = MK; const labels = [];
+  for (const [a, cls] of vis) { const c = curve(a); const mk = cls === 'self' ? 'mW' : cls === 'term' ? 'mR' : a.deg === 1 ? 'mS' : 'mD';
+    s += `<g class="ar ${a.deg === 1 ? 'so' : 'da'} ${cls}" data-a="${a.id}"><path class="hit" d="${c.d}"/><path class="vs" d="${c.d}" marker-end="url(#${mk})"/></g>`;
+    if (cls === 'self' || (cls === 'term' && tset.size <= 6) || (cls === 'inc' && vis.length <= 40) || vis.length <= 30) labels.push(`<text class="an" data-la="${a.id}" x="${c.mx.toFixed(1)}" y="${c.my.toFixed(1)}">${a.name}</text>`); }
+  s += labels.join('');
+  R.objects.forEach((o, i) => { const [x, y] = P[i]; s += `<g class="vx${sel === i ? ' sel' : ''}" data-v="${i}"><circle cx="${x}" cy="${y}" r="9"/></g>`; });
+  const rlab = i => `<g data-rl="${i}">${labelSvg(i, P[i][0], P[i][1] + 25)}</g>`;
+  if (st.roots) R.objects.forEach((o, i) => s += rlab(i));
+  else { const show = new Set(); if (sel !== null) show.add(sel); if (selA !== null) { show.add(gen[selA].src); show.add(gen[selA].tgt); } show.forEach(i => s += rlab(i)); }
+  s += '<g id="steps"></g>'; $('#clr').hidden = sel === null && selA === null;
+  svg.innerHTML = s; sizeSvg(svg, geomB);
+  bqEls = { a: new Map(), la: new Map(), v: new Map(), rl: new Map() };
+  svg.querySelectorAll('[data-a]').forEach(g => bqEls.a.set(+g.dataset.a, g)); svg.querySelectorAll('[data-la]').forEach(t => bqEls.la.set(+t.dataset.la, t));
+  svg.querySelectorAll('.vx[data-v]').forEach(g => bqEls.v.set(+g.dataset.v, g)); svg.querySelectorAll('[data-rl]').forEach(g => bqEls.rl.set(+g.dataset.rl, g));
+}
+
+// ---------- inspector ----------
+function renderVertex() {
+  const el = $('#vcard'); const ns = arrows.filter(a => a.deg === 1).length;
+  if (sel === null) { el.innerHTML = `<h2>Object</h2><p class="hint" style="margin-top:0">Hover a vertex to see λ and the support of M(λ) in the quiver of N; click one to highlight the support of its standard module Δ<sub>λ</sub>.</p>
+    <dl class="kv"><dt>Objects M(λ)</dt><dd>${R.objects.length}</dd><dt>dim B</dt><dd>${R.dimB}</dd><dt>Ext¹ arrows</dt><dd>${ns}</dd><dt>Hom arrows</dt><dd>${arrows.length - ns}</dd><dt>Relations</dt><dd>${rels.length}</dd><dt>Longest resolution</dt><dd>${R.maxL}</dd></dl>`; return; }
+  const o = R.objects[sel], dl = R.delta[sel], rs = R.resolutions[sel];
+  const supp = dl.dims.map((m, z) => m ? [z, m] : null).filter(Boolean);
+  const out = inc[sel].map(i => gen[i]); const cnt = f => out.filter(f).length;
+  const Pn = l => l.map(z => `P(${triHtml(z)})`).join(' ⊕ ');
+  const resTxt = rs.W.length ? `0 → ${rs.W.slice().reverse().map(Pn).join(' → ')} → P<sub>λ</sub> → Δ<sub>λ</sub> → 0` : 'Δ<sub>λ</sub> = P<sub>λ</sub> is projective';
+  el.innerHTML = `<h2>Object</h2><div class="vh big"><span class="tri" style="white-space:nowrap">M(${o.lam.join(',')})</span><div><div class="nm">${objNames(sel) || 'neither projective nor injective'}</div><div class="nm">Loewy length ${o.LL} over N · dim ${o.supp.length}</div></div></div>
+    ${miniTri(sel, 220)}
+    <dl class="kv"><dt>dim Δ<sub>λ</sub></dt><dd>${dl.total}, supported on ${supp.length} ${supp.length > 1 ? 'vertices' : 'vertex'}${st.order === 'path' ? ' (Δ<sub>λ</sub> = P<sub>λ</sub>)' : ''}</dd>
+    <dt>Support</dt><dd><div class="chips">${supp.slice(0, 30).map(([z, m]) => `<span class="chip">${triHtml(z)}${m > 1 ? `<b>×${m}</b>` : ''}</span>`).join('')}${supp.length > 30 ? `<span class="chip nm">+ ${supp.length - 30} more</span>` : ''}</div></dd>
+    <dt>Resolution</dt><dd>${resTxt}</dd>
+    <dt>Arrows out</dt><dd>${cnt(a => a.src === sel && a.deg === 1)} solid, ${cnt(a => a.src === sel && a.deg === 0)} dashed</dd>
+    <dt>Arrows in</dt><dd>${cnt(a => a.tgt === sel && a.deg === 1)} solid, ${cnt(a => a.tgt === sel && a.deg === 0)} dashed</dd></dl>`;
+}
+function buildRev() { revIdx = new Map(); for (const k of Object.keys(R.diff)) for (const t of R.diff[k]) for (const id of new Set(t.path)) { if (!revIdx.has(id)) revIdx.set(id, []); const l = revIdx.get(id); if (l[l.length - 1] !== +k) l.push(+k); } }
+function formulaText(id) { const g = gen[id]; const ts = R.diff[id] || []; const head = g.deg === 2 ? `${g.name}: ` : `d(${g.name}) = `; if (!ts.length) return head + '0'; return head + ts.map((t, i) => { const c = fmtC(t.r, i === 0); const sg = c.neg ? (i ? ' − ' : '−') : (i ? ' + ' : ''); return sg + (c.mag ? c.mag + ' ' : '') + t.path.map(x => gen[x].name).join(''); }).join(''); }
+const kind = a => a.deg === 1 ? 'Ext¹' : a.deg === 0 ? 'Hom' : 'Ext²';
+function renderDiff() {
+  const el = $('#dcard');
+  if (selA === null) { el.innerHTML = `<h2>Differential</h2><p class="hint" style="margin-top:0">Click an arrow in the biquiver, or pick an arrow or relation from the list, to see its differential. Its terms light up on the biquiver. Click empty space, press Esc or click the arrow again to deselect.</p>`; return; }
+  const a = gen[selA]; const ts = R.diff[selA] || []; if (!revIdx) buildRev(); const rv = (revIdx.get(selA) || []).filter(id => gen[id]);
+  const arrowSym = g => g.deg === 1 ? '—' + g.name + '→' : g.deg === 0 ? '⇢' + g.name + '⇢' : '⋯' + g.name + '⋯';
+  const head = `<h2>${a.deg === 2 ? 'Relation' : 'Differential'} <button class="btn copy" id="cpy">Copy</button><button class="btn copy" id="dx" style="margin-right:6px">Deselect</button></h2>
+    <div class="nm">${a.name}: ${kind(a)}(Δ<sub>x</sub>, Δ<sub>y</sub>)${a.deg === 1 ? ', solid, degree 0' : a.deg === 0 ? ', dashed, degree 1' : ', a relation among solid arrows'}</div>
+    <div class="pth" style="margin-top:6px">${triHtml(a.src)}<span class="ax">${arrowSym(a)}</span>${triHtml(a.tgt)}</div>`;
+  const FMAX = 24; const lhs = a.deg === 2 ? `${a.name}: ` : `d(${a.name}) = `;
+  const f = ts.length ? lhs + ts.slice(0, FMAX).map((t, i) => { const c = fmtC(t.r, i === 0); const sg = c.neg ? (i ? ' − ' : '−') : (i ? ' + ' : ''); return `${sg}${c.mag ? c.mag + ' ' : ''}${prod(t.path)}`; }).join('') + (ts.length > FMAX ? ` <span class="nm">+ ${ts.length - FMAX} more terms (all in the table; Copy gives the full formula)</span>` : '') + (a.deg === 2 ? ' = 0' : '') : lhs + '0';
+  let tbl = '';
+  if (ts.length) tbl = `<div class="tw"><table><thead><tr><th style="text-align:right">coef</th><th>path, first arrow first</th></tr></thead><tbody>${ts.map((t, i) => { const c = fmtC(t.r, true); const po = t.path.slice().reverse();
+      return `<tr data-t="${i}"><td class="c">${c.txt}</td><td><div class="pth">${triHtml(gen[po[0]].src)}${po.map(g => `<span class="ax">${arrowSym(gen[g])}</span>${triHtml(gen[g].tgt)}`).join('')}</div></td></tr>`; }).join('')}</tbody></table></div>`;
+  const rvs = a.deg === 2 ? '' : rv.length ? `<p class="hint">${a.name} occurs in ${rv.slice(0, 24).map(id => `<span class="g" data-g="${id}" style="cursor:pointer;color:var(--ink)">${gen[id].name}</span>`).join(', ')}${rv.length > 24 ? ` and ${rv.length - 24} more` : ''}.</p>` : `<p class="hint">${a.name} occurs in no differential or relation.</p>`;
+  el.innerHTML = head + `<div class="formula">${f}</div>` + tbl + rvs;
+  $('#dx').onclick = () => clearSel('a');
+  $('#cpy').onclick = () => { const txt = formulaText(selA); try { navigator.clipboard.writeText(txt).then(() => { $('#cpy').textContent = 'Copied'; setTimeout(() => { const b = $('#cpy'); if (b) b.textContent = 'Copy'; }, 1200); }, () => {}); } catch (e) {} };
+}
+function renderList() {
+  const el = $('#alist'); const f = $('#flt').value.trim().toLowerCase().replace(/[\s_]/g, '');
+  const all = arrows.concat(rels); let L = st.list === 'v' && sel !== null ? all.filter(a => a.src === sel || a.tgt === sel) : all;
+  const norm = s => s.replace(/[₀-₉]/g, c => String(SUB.indexOf(c))).replace('ε', 'e').replace('φ', 'f').replace('ρ', 'r');
+  if (f) L = L.filter(a => { const n = a.name.replace(/[₀-₉]/g, c => String(SUB.indexOf(c))); return n.toLowerCase().includes(f) || norm(a.name).includes(f); });
+  const shown = L.slice(0, listLimit);
+  el.innerHTML = (shown.length ? shown.map(a => { const nt = (R.diff[a.id] || []).length; return `<div class="li${a.id === selA ? ' on' : ''}" data-g="${a.id}"><span class="n">${a.name}</span><span class="pth">${triHtml(a.src)}<span class="ax">${a.deg === 1 ? '→' : a.deg === 0 ? '⇢' : '⋯'}</span>${triHtml(a.tgt)}</span><span class="t">${nt ? nt + ' term' + (nt > 1 ? 's' : '') : (a.deg === 2 ? 'empty' : 'd = 0')}</span></div>`; }).join('') : '<p class="hint">Nothing here.</p>')
+    + (L.length > listLimit ? `<button class="btn" id="more" style="margin-top:8px">Show ${Math.min(250, L.length - listLimit)} more of ${L.length - listLimit}</button>` : '');
+  const m = $('#more'); if (m) m.onclick = () => { listLimit += 250; renderList(); };
+}
+function renderAll() { if (!R) return; setGeom(); legend(); drawGizmo(); renderAR(); renderBQ(); renderVertex(); renderDiff(); renderList(); }
+
+// ---------- interaction ----------
+const tip = $('#tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+const hideTip = () => { tip.style.display = 'none'; if (hoverObj !== null) { hoverObj = null; drawNtri(); } };
+function vTip(i) { const o = R.objects[i]; return `<div class="tri" style="font-size:16px">λ = (${o.lam.join(', ')})</div><div class="nm">${objNames(i) || 'neither projective nor injective'} · Loewy length ${o.LL} · dim Δ<sub>λ</sub> = ${R.delta[i].total}</div>${miniTri(i, 170)}`; }
+function aTip(id) { const a = gen[id]; const n = (R.diff[id] || []).length; return `<b>${a.name}</b> · ${kind(a)}(Δ<sub>x</sub>, Δ<sub>y</sub>)<div class="pth" style="margin-top:4px">${triHtml(a.src)}<span class="ax">${a.deg ? '→' : '⇢'}</span>${triHtml(a.tgt)}</div><div class="nm">${n ? n + ' term' + (n > 1 ? 's' : '') + ' in d' : 'd = 0'}</div>`; }
+function clearSel(which) { if (which === 'a') { if (selA !== null) selA = null; else if (sel !== null) sel = null; else return; } else if (which === 'v') { if (sel === null) return; sel = null; } else { if (sel === null && selA === null) return; sel = null; selA = null; }
+  hoverPath(null); listLimit = 250; drawNtri(); renderAR(); renderBQ(); renderVertex(); renderDiff(); renderList(); }
+function selectVertex(i) { sel = sel === i ? null : i; listLimit = 250; drawNtri(); renderAR(); renderBQ(); renderVertex(); renderList(); }
+function selectArrow(id) { selA = selA === id ? null : id; renderBQ(); renderDiff(); renderList(); }
+for (const id of ['#ar', '#bq']) { const svg = $(id);
+  svg.addEventListener('click', e => { if (justDragged) { justDragged = false; return; } const v = e.target.closest('[data-v]'); if (v) return selectVertex(+v.dataset.v); const a = e.target.closest('[data-a]'); if (a) return selectArrow(+a.dataset.a); clearSel(id === '#ar' ? 'v' : 'a'); });
+  svg.addEventListener('mousemove', e => { if (drag) return; const v = e.target.closest('[data-v]'); if (v) { const i = +v.dataset.v; if (hoverObj !== i) { hoverObj = i; drawNtri(); } return showTip(e, vTip(i)); } const a = e.target.closest('[data-a]'); if (a) { if (hoverObj !== null) { hoverObj = null; drawNtri(); } return showTip(e, aTip(+a.dataset.a)); } hideTip(); });
+  svg.addEventListener('mouseleave', hideTip); }
+// dragging biquiver vertices
+const bqSvg = document.getElementById('bq');
+const svgPt = e => { const p = bqSvg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(bqSvg.getScreenCTM().inverse()); };
+function moveVertex(i) { const [x, y] = geomB.pos[i]; const g = bqEls.v.get(i); if (g) { const c = g.querySelector('circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); }
+  const rl = bqEls.rl.get(i); if (rl) rl.innerHTML = labelSvg(i, x, y + 25);
+  for (const id of inc[i]) { const c = curve(gen[id]); const g2 = bqEls.a.get(id); if (g2) g2.querySelectorAll('path').forEach(p => p.setAttribute('d', c.d)); const t = bqEls.la.get(id); if (t) { t.setAttribute('x', c.mx.toFixed(1)); t.setAttribute('y', c.my.toFixed(1)); } }
+  const stp = document.getElementById('steps'); if (stp) stp.innerHTML = ''; }
+bqSvg.addEventListener('pointerdown', e => { justDragged = false; if (e.button) return; const g = e.target.closest('.vx[data-v]'); if (!g || !R) return; const p = svgPt(e); const i = +g.dataset.v; drag = { i, id: e.pointerId, sx: p.x, sy: p.y, ox: geomB.pos[i][0], oy: geomB.pos[i][1], moved: false }; });
+bqSvg.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = svgPt(e); const dx = p.x - drag.sx, dy = p.y - drag.sy;
+  if (!drag.moved) { if (Math.hypot(dx, dy) < 4) return; drag.moved = true; hideTip(); try { bqSvg.setPointerCapture(e.pointerId); } catch (err) {} bqSvg.classList.add('dragging'); }
+  geomB.pos[drag.i] = [Math.max(14, drag.ox + dx), Math.max(14, drag.oy + dy)]; moveVertex(drag.i); });
+function endDrag(e) { if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; bqSvg.classList.remove('dragging'); if (!d.moved) return; justDragged = true; setTimeout(() => { justDragged = false; }, 350);
+  const ov = Object.assign({}, layout()); const [x, y] = geomB.pos[d.i]; const [rx, ry] = geomB.raw[d.i]; ov[d.i] = [+((x - geomB.pad) / (geomB.s * geomB.hx) + geomB.x0 - rx).toFixed(4), +((y - geomB.pad) / geomB.s + geomB.y0 - ry).toFixed(4)]; setLayout(ov);
+  const keep = geomB.pos.slice(); setGeom(); geomB.pos = keep; for (const [px, py] of keep) { geomB.W = Math.max(geomB.W, px + geomB.pad); geomB.H = Math.max(geomB.H, py + geomB.pad + 26); } sizeSvg(bqSvg, geomB); }
+bqSvg.addEventListener('pointerup', endDrag); bqSvg.addEventListener('pointercancel', endDrag);
+function repositionBQ() { if (!bqEls) return renderBQ(); const P = geomB.pos;
+  for (const [i, g] of bqEls.v) { const c = g.firstElementChild; c.setAttribute('cx', P[i][0].toFixed(1)); c.setAttribute('cy', P[i][1].toFixed(1)); }
+  for (const [i, g] of bqEls.rl) g.innerHTML = labelSvg(i, P[i][0], P[i][1] + 25);
+  for (const [id, g] of bqEls.a) { const c = curve(gen[id]); for (const p of g.children) p.setAttribute('d', c.d); const t = bqEls.la.get(id); if (t) { t.setAttribute('x', c.mx.toFixed(1)); t.setAttribute('y', c.my.toFixed(1)); } }
+  const stp = document.getElementById('steps'); if (stp) stp.innerHTML = ''; sizeSvg($('#bq'), geomB); }
+{ const gz = $('#giz'); let gd = null; const C = 68, RR = 44;
+  const local = e => { const b = gz.getBoundingClientRect(); return [(e.clientX - b.left) * 136 / b.width, (e.clientY - b.top) * 136 / b.height]; };
+  const ang = ([x, y]) => Math.atan2(-(y - C), x - C);
+  gz.addEventListener('pointerdown', e => { if (!R) return; const p = local(e); const V = curView(); let mode = 'tumble';
+    let best = 1e9; [0, 1, 2].forEach(i => { const d = Math.hypot(p[0] - (C + RR * V[0][i]), p[1] - (C - RR * V[1][i])); if (d < 15 && d < best && V[2][i] > -0.98) { best = d; mode = i; } });
+    if (mode === 'tumble' && Math.hypot(p[0] - C, p[1] - C) > RR + 6) mode = 'roll';
+    gd = { id: e.pointerId, p, mode }; gzActive = mode === 'tumble' ? null : mode; gz.setPointerCapture(e.pointerId); gz.classList.add('on'); drawGizmo(); e.preventDefault(); });
+  gz.addEventListener('pointermove', e => { if (!gd || e.pointerId !== gd.id) return; const p = local(e); const dx = p[0] - gd.p[0], dy = p[1] - gd.p[1];
+    if (gd.mode === 'tumble') { if (dx) rotView('y', dx * 0.014); if (dy) rotView('x', dy * 0.014); }
+    else if (gd.mode === 'roll') { let d = ang(p) - ang(gd.p); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; rotAbout([0, 0, 1], d); }
+    else { const a = axisView(gd.mode); const al = Math.hypot(a[0], a[1]); let th;
+      if (al > 0.35) th = 0.022 * (dx * a[1] + dy * a[0]) / al; // the front of the lattice follows the pointer
+      else { let d = ang(p) - ang(gd.p); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; th = a[2] >= 0 ? d : -d; }
+      rotAbout(a, th); }
+    gd.p = p; relayout(arrows.length <= 3000); });
+  const up = e => { if (!gd || e.pointerId !== gd.id) return; gd = null; gzActive = null; gz.classList.remove('on'); save(); relayout(); };
+  gz.addEventListener('pointerup', up); gz.addEventListener('pointercancel', up);
+  gz.addEventListener('keydown', e => { const k = { ArrowLeft: ['y', -0.08], ArrowRight: ['y', 0.08], ArrowUp: ['x', -0.08], ArrowDown: ['x', 0.08] }[e.key]; if (!k || !R) return; e.preventDefault(); rotView(k[0], k[1]); save(); relayout(); }); }
+const stepRot = sgn => { if (!R) return; const v = $('#spAx').value; rotAbout(v === 'v' ? [0, 0, 1] : axisView(+v), sgn * Math.PI / 12); save(); relayout(); };
+$('#spL').onclick = () => stepRot(-1); $('#spR').onclick = () => stepRot(1);
+$('#vReset').onclick = () => { st.view = null; save(); relayout(); };
+$('#vFlat').onclick = () => { st.view = baseView(0); save(); relayout(); };
+function hoverPath(path) { const svg = $('#bq'); svg.classList.toggle('hv', !!path); const ov = $('#steps'); if (!ov) return; ov.innerHTML = ''; if (!path) return;
+  let s = ''; path.slice().reverse().forEach((id, k) => { const a = gen[id]; if (!a) return; const c = curve(a); s += `<path class="hovp${a.deg ? '' : ' d'}" d="${c.d}" marker-end="url(#mR)"/><text class="an st" x="${c.mx.toFixed(1)}" y="${(c.my - 13).toFixed(1)}">${path.length > 1 ? k + 1 : a.name}</text>`; });
+  ov.innerHTML = s; }
+$('#dcard').addEventListener('mouseover', e => { const tr = e.target.closest('tr[data-t]'); if (tr) return hoverPath(R.diff[selA][+tr.dataset.t].path); const g = e.target.closest('[data-g]'); if (g) return hoverPath([+g.dataset.g]); });
+$('#dcard').addEventListener('mouseout', e => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget) || !e.relatedTarget.closest('tr[data-t],[data-g]')) hoverPath(null); });
+$('#dcard').addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && +g.dataset.g !== selA) { hoverPath(null); selectArrow(+g.dataset.g); } });
+$('#alist').addEventListener('click', e => { const r = e.target.closest('[data-g]'); if (!r) return; selA = +r.dataset.g; renderBQ(); renderDiff(); renderList(); });
+$('#alist').addEventListener('mouseover', e => { const r = e.target.closest('[data-g]'); hoverPath(r && gen[+r.dataset.g] && gen[+r.dataset.g].deg < 2 ? [+r.dataset.g] : null); });
+$('#alist').addEventListener('mouseleave', () => hoverPath(null));
+addEventListener('keydown', e => { if (e.key === 'Escape') clearSel('all'); });
+$('#clr').onclick = () => clearSel('all');
+$('#rlay').onclick = () => { setLayout(null); setGeom(); renderBQ(); };
+const ratio = (a, b) => (b.scrollWidth - b.clientWidth) / Math.max(1, a.scrollWidth - a.clientWidth);
+scA.addEventListener('scroll', () => { if (syncing) return; syncing = true; scB.scrollLeft = scA.scrollLeft * ratio(scA, scB); requestAnimationFrame(() => syncing = false); });
+scB.addEventListener('scroll', () => { if (syncing) return; syncing = true; scA.scrollLeft = scB.scrollLeft * ratio(scB, scA); requestAnimationFrame(() => syncing = false); });
+
+drawControls(); run(false);
+}
+</script>
+</body>
+</html>
